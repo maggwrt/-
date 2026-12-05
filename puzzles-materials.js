@@ -1,3 +1,4 @@
+import {boatVisual,cupsVisual,tankVisual,reduced} from './game-visuals.js?v=game-viz-1';
 const fmt = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 const pretty = v => fmt.format(v);
 const modelMeasure = (result,label) => String(result?.measurements?.find?.(m=>m?.label===label)?.value ?? '');
@@ -71,14 +72,15 @@ const cargoPuzzle = {
     readout.dataset.puzzle='cargo-weight';
     readout.setAttribute('aria-live','polite');
     const boat=node('div','','puzzle-clue');
-    icon(boat,'🛶');
-    boat.append(sourceBadge(chosenTrial.n),readout);
+    const visual=boatVisual();
+    boat.append(sourceBadge(chosenTrial.n),visual.svg,readout);
     const mass = () => [...chosen.values()].reduce((sum,item)=>sum+item.mass,0);
     const buttons = [];
     function render() {
       const current = mass();
       readout.textContent = 'Груз: ' + pretty(current) + ' / ' + pretty(cap) + ' г';
       readout.dataset.state=current > cap ? 'hint' : '';
+      visual.update(chosen,current>cap);
       buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(chosen.get(cargo[i].kind)===cargo[i])));
     }
     for (const item of cargo) {
@@ -105,7 +107,8 @@ const cargoPuzzle = {
       }
       const manifest=[...chosen.values()].map(({id,label,mass})=>({id,label,mass}));
       const summary=sourceName(chosenTrial.n)+': отправлены батарея и карта, всего '+pretty(mass())+' г из проверенных '+pretty(cap)+' г.';
-      say(report,'Груз уложен. Лодка готова к отправке!', 'success',ctx);
+      visual.update(chosen,false,true);
+      say(report,'Лодка отправилась с батареей и картой!', 'success',ctx);
       buttons.forEach(b=>b.disabled=true);
       check.disabled=true;
       ctx.complete({summary,artifact:{puzzle:'cargo-manifest',source:chosenTrial.n?'trials':'example',trial:chosenTrial.n,boatWidthCm:numeric(chosenTrial.settings.width),verifiedCargoG:cap,loadedG:mass(),manifest}});
@@ -138,8 +141,8 @@ const labelPuzzle = {
     if (recorded?.n % 2===1) cards.push(cards.shift());
     const report=feedback();
     const sample=node('div','','puzzle-clue');
-    icon(sample,'🥛');
-    sample.append(sourceBadge(recorded?.n),node('strong',recipeLabel(base)));
+    const cups=cupsVisual();cups.update(base);
+    sample.append(sourceBadge(recorded?.n),cups.svg,node('strong',recipeLabel(base)));
     const accept=guarded(ctx,card=>{
       if (card.id!=='temp') {
         say(report,card.id==='mix'?'Температура осталась той же, зато поменялось размешивание.':'Здесь сразу два изменения. Сохраните размешивание как на контрольной этикетке.','hint',ctx);
@@ -148,6 +151,7 @@ const labelPuzzle = {
       const change={temperature:card.temperature,mixing:card.mixing};
       const durationA=modelMeasure(ctx.compute(base),'Второй стакан');
       const durationB=modelMeasure(ctx.compute(change),'Второй стакан');
+      cups.update(base,change,durationA,durationB);
       const summary=sourceName(recorded?.n)+': '+recipeLabel(base)+'. Учебное сравнение: '+recipeLabel(change)+'. В модели '+durationA+' → '+durationB+'.';
       say(report,'Этикетка на месте! Сравнение модели: '+durationA+' → '+durationB+'.','success',ctx);
       buttons.forEach(b=>b.disabled=true);
@@ -160,7 +164,6 @@ const labelPuzzle = {
 };
 
 const cubeNames={wood:'Сосна',plastic:'Полипропилен',metal:'Алюминий'};
-const cubeIcons={wood:'🪵',plastic:'🟩',metal:'🧊'};
 const cubePuzzle={
   title:'Ошибка сортировщика',
   concept:'Проверка метки и исправление результата',
@@ -184,12 +187,13 @@ const cubePuzzle={
     observation.setAttribute('aria-live','polite');
     const stage=node('div','','puzzle-clue');
     const report=feedback();
-    let index=0, measured=null, done=false;
+    let index=0, measured=null, done=false, sorterDelay;
+    ctx.signal?.addEventListener('abort',()=>clearTimeout(sorterDelay),{once:true});
     const labelFor=(spec,idx)=>idx===0?'Бирка: «тонет»': spec.material === 'metal' ? 'Бирка: «плавает»':'Бирка: «тонет»';
     const labelText=node('span');
-    const sprite=node('span','','puzzle-badge');
-    sprite.setAttribute('aria-hidden','true');
-    stage.append(sprite,badge,label,labelText,observation);
+    const tank=tankVisual();
+    stage.append(badge,tank.svg,label,labelText,observation);
+    stage.classList.add('sort-stage');
     const test=makeButton('Испытать в воде','cube-water',()=>{
       if (done || ctx.signal?.aborted) return;
       const sample=examples[index];
@@ -200,7 +204,7 @@ const cubePuzzle={
         return;
       }
       measured=outcome;
-      sprite.textContent=outcome.startsWith('плавает') ? cubeIcons[sample.material]+' 🌊' : '🌊 '+cubeIcons[sample.material]+' ↓';
+      tank.update(sample.material,outcome.startsWith('плавает')?'float':'sink');
       observation.textContent='В воде: '+ outcome + '.';
       test.disabled=true;
       float.disabled=false; sink.disabled=false;
@@ -214,9 +218,16 @@ const cubePuzzle={
         return;
       }
       moves.push({...examples[index],outcome:measured,bin:to});
+      tank.update(examples[index].material,to==='float'?'binFloat':'binSink');
+      [test,float,sink].forEach(b=>b.disabled=true);
+      measured=null;
       if (++index<examples.length) {
-        render(true);
-        say(report,'Первая бирка исправлена! Проверьте следующий кубик.','success',ctx);
+        const next=()=>{
+          if(ctx.signal?.aborted)return;
+          render(true);
+          say(report,'Первая бирка исправлена! Проверьте следующий кубик.','success',ctx);
+        };
+        if(reduced())next();else sorterDelay=setTimeout(next,540);
         return;
       }
       done=true;
@@ -232,7 +243,7 @@ const cubePuzzle={
       question.textContent='Кубик '+(index+1)+' из '+examples.length;
       badge.textContent=sourceName(x.n);
       label.textContent=cubeNames[x.material]+' · ребро '+pretty(x.edge)+' см';
-      sprite.textContent=cubeIcons[x.material];
+      tank.update(x.material,'ready');
       labelText.textContent=labelFor(x,index);
       observation.textContent='';
       measured=null;

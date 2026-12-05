@@ -86,10 +86,16 @@ function mount(host, ctx) {
   const correct=rows[MISSING];
   const notes=el('p',(trialNumber ? 'Опыт '+trialNumber : 'Учебный пример')+' · высота тени: '+pretty(h)+' см','puzzle-badge');
   const task=el('p','Выбери код пропавшей строки тени. 1 — тёмный пиксель, 0 — светлый.','puzzle-clue');
+  const receiver=el('div','','shadow-receiver');
+  const power=el('span','Сигнал ищется','receiver-state');
+  power.setAttribute('aria-hidden','true');
   const view=el('div','','shadow-puzzle-frame');
   view.setAttribute('role','img');
   Object.assign(view.style,{display:'grid',gap:'3px',padding:'.5rem',maxWidth:'12rem',width:'100%',background:'#b6c8c9',borderRadius:'.65rem',boxSizing:'border-box',marginBlock:'.4rem .7rem'});
+  receiver.append(view,power);
   const draw=(insert, restored=false)=>{
+    receiver.dataset.receiver=restored?'restored':insert?'partial':'waiting';
+    power.textContent=restored?'Сигнал принят':insert?'Строка не подошла':'Строка не принята';
     view.replaceChildren();
     view.setAttribute('aria-label',(restored?'Восстановленный кадр':'Кадр с пропавшей четвёртой строкой')+'. Растр 7 на 7. '+rows.map((bits,i)=>{
       const active=i===MISSING?insert:bits;
@@ -98,6 +104,7 @@ function mount(host, ctx) {
     rows.forEach((bits,i)=>{
       const missing=i===MISSING;
       const line=strip(missing ? insert ?? Array(SIZE).fill(null) : bits);
+      if(missing)line.dataset.slot=restored?'restored':insert?'partial':'missing';
       if(missing) { line.style.outline=restored?'2px solid #2e7754':'2px dashed #95631e';line.style.outlineOffset='1px';}
       view.append(line);
     });
@@ -133,7 +140,7 @@ function mount(host, ctx) {
     });
     options.append(option);
   });
-  host.replaceChildren(notes,task,view,options,feedback);
+  host.replaceChildren(notes,task,receiver,options,feedback);
 }
 
 export const shadowPuzzles = {

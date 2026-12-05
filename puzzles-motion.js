@@ -1,3 +1,4 @@
+import {safeVisual,pendulumVisual,gameBot,reduced} from './game-visuals.js?v=game-viz-1';
 /** Four short companion puzzles driven by the physics journal. */
 const fmt = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const n = v => {
@@ -83,9 +84,13 @@ function mountSafe(host,ctx){
   const angle=r=>n(r.trial.settings.angle);
   const distance=r=>fmt.format(r.value)+' м';
   const box=figure(host,'Два броска с одинаковой скоростью');
-  iconLine(box,'● Бросок А',angle(a)+'° → '+distance(a));
-  iconLine(box,'◆ Бросок Б',angle(b)+'° → '+distance(b));
-  const graph=drawing(box,'Схема: вылет и места падения обоих мячей','0 0 360 70');
+  box.classList.add('safe-stage');
+  const field=el('div','','safe-field');box.append(field);
+  const lock=safeVisual();box.append(lock.svg);
+  ctx.signal?.addEventListener('abort',lock.dispose,{once:true});
+  iconLine(field,'● Бросок А',angle(a)+'° → '+distance(a));
+  iconLine(field,'◆ Бросок Б',angle(b)+'° → '+distance(b));
+  const graph=drawing(field,'Схема: вылет и места падения обоих мячей','0 0 360 70');
   const max=Math.max(a.value,b.value,1);
   for(const [entry,y,color,shape] of [[a,22,'#10665c','circle'],[b,49,'#a94b22','rect']]){
     const x=20+315*entry.value/max;
@@ -97,6 +102,7 @@ function mountSafe(host,ctx){
   const win=a.value>b.value?a:b;
   const options=[...new Set([angle(a),angle(b),angle(b)===90?55:90])].sort((x,y)=>x-y);
   for(const guess of options)btn(row,'Код '+guess+'°',()=>{
+    lock.tryCode(guess,guess===angle(win));
     if(guess!==angle(win)){
       say(feedback,'Сейф щёлкнул, но не открылся. Нужен угол у броска, который дальше.');return;
     }
@@ -110,6 +116,7 @@ function mountBeat(host,ctx){
   badge(host,[record]);
   const moon=record.trial.settings.place==='moon';
   const tape=figure(host,'Сигнальная лента маятника');
+  const instrument=pendulumVisual();tape.append(instrument.svg);
   const positions={left:'Слева',middle:'В центре',right:'Справа'};
   const marks={left:'◀',middle:'●',right:'▶'};
   const repeating=['left','middle','right','middle','left','middle','right','middle','left'];
@@ -139,16 +146,20 @@ function mountBeat(host,ctx){
       say(feedback,'Сбился ритм. Посмотрите, какая позиция повторяется на том же месте в первой части ленты.');
       return;
     }
-    const fast=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if(!fast){
-      const step=Math.max(70,Math.min(230,record.value*100));
+    if(!reduced()){
+      const step=Math.max(150,Math.min(390,record.value*180));
       cells.forEach((cell,i)=>{
         const id=setTimeout(()=>{
           if(!tape.isConnected||ctx.signal?.aborted)return;
-          cell.animate?.([{opacity:1},{opacity:.4},{opacity:1}],{duration:step*1.1});
+          cells.forEach(c=>c.classList.remove('rhythm-lit'));
+          cell.classList.add('rhythm-lit');
+          instrument.position(repeating[i]);
         },i*step);
         ctx.signal?.addEventListener('abort',()=>clearTimeout(id),{once:true});
       });
+    }else{
+      instrument.position(answer);
+      cells[gap].classList.add('rhythm-lit');
     }
     solve(ctx,feedback,row,'Ритм восстановлен! Один полный цикл модели: '+fmt.format(record.value)+' с.',{
       task:3,source:source([record]),trial:record.i,position:answer,period:record.value,place:record.trial.settings.place
@@ -175,56 +186,73 @@ function mountMaze(host,ctx){
   if(blocked)d.append(svg('rect',{x:162,y:91,width:36,height:34,rx:9,fill:'#983e26'}),svg('text',{x:180,y:115,'text-anchor':'middle','font-size':20,fill:'white'},'×'));
   d.append(svg('circle',{cx:310,cy:108,r:19,fill:'#387553'}),svg('text',{x:310,y:114,'text-anchor':'middle','font-size':15,fill:'white'},'✓'));
   const trail=svg('polyline',{points:'50,108',fill:'none',stroke:'#d48638','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'});
-  const bot=svg('circle',{cx:50,cy:108,r:13,fill:'#e8953d',stroke:'#713f26','stroke-width':3});
+  const bot=svg('g',{class:'maze-bot',transform:'translate(50 108)'});
+  bot.append(gameBot());
   d.append(trail,bot);
   box.append(el('p',blocked?'Блокировка: по эскалатору Б не добраться наверх.':'Эскалатор Б открыт · '+fmt.format(time)+' с по модели.'));
   const queue=el('p','Команды: пока нет','puzzle-badge');
   queue.setAttribute('aria-live','polite');host.append(queue);
   const {row,feedback}=controls(host);
-  const commands=[];
+  const commands=[];let running=false;let scheduled=[];
+  ctx.signal?.addEventListener('abort',()=>scheduled.forEach(clearTimeout),{once:true});
   const arrows={up:'↑',right:'→',down:'↓'};
   const delta={up:[0,-1],right:[1,0],down:[0,1]};
   const paint=(at,path)=>{
-    bot.setAttribute('cx',x[at[0]]);bot.setAttribute('cy',y[at[1]]);
+    bot.setAttribute('transform','translate('+x[at[0]]+' '+y[at[1]]+')');
+    bot.style.transform='translate('+x[at[0]]+'px,'+y[at[1]]+'px)';
     trail.setAttribute('points',path.map(([px,py])=>x[px]+','+y[py]).join(' '));
   };
   const labels={up:'Вверх',right:'Вправо',down:'Вниз'};
   const arrowButtons=Object.entries(arrows).map(([dir,glyph])=>{
     const b=btn(row,glyph,()=>{
-      if(commands.length>=4)return;
+      if(running||commands.length>=4)return;
       commands.push(dir);
       refresh();
     });
     b.setAttribute('aria-label',labels[dir]);return b;
   });
   const clear=btn(row,'Сбросить',()=>{
-    commands.length=0;feedback.textContent='';paint([0,1],[[0,1]]);refresh();
+    commands.length=0;feedback.textContent='';delete d.dataset.stage;paint([0,1],[[0,1]]);refresh();
   });
   const run=btn(row,'Пустить ЛУМУ',()=>{
-    let pos=[0,1];const path=[pos];
+    if(running||!commands.length||ctx.signal?.aborted)return;
+    let pos=[0,1], hit=false;const route=[pos];
     for(const dir of commands){
       const move=delta[dir],next=[pos[0]+move[0],pos[1]+move[1]];
-      if(next[0]>2||next[1]<0||next[1]>1||blocked&&next[0]===1&&next[1]===1){
-        paint(pos,path);say(feedback,'ЛУМА упёрся в стену или закрытый проход. Сбросьте команды и попробуйте другой путь.');
+      if(next[0]>2||next[1]<0||next[1]>1||(move[1]!==0&&pos[0]===1)||(blocked&&next[0]===1&&next[1]===1)){hit=true;break;}
+      pos=next;
+      route.push(pos);
+    }
+    const finish=()=>{
+      if(ctx.signal?.aborted||!d.isConnected)return;
+      running=false;scheduled=[];refresh();
+      if(hit){
+        d.dataset.stage='blocked';
+        say(feedback,'ЛУМА упёрся в стену или закрытый проход. Сбрось команды и попробуй другой путь.');
         return;
       }
-      pos=next;
-      path.push(pos);
+      if(pos[0]!==2||pos[1]!==1){
+        say(feedback,'ЛУМА ещё не на выходе. Можно дописать стрелки или начать заново.');
+        return;
+      }
+      d.dataset.stage='arrived';
+      solve(ctx,feedback,row,'ЛУМА на выходе! Программа сработала: '+commands.map(c=>arrows[c]).join(' ')+'.',{
+        task:6,source:source([record]),trial:record.i,closed:blocked,bTime:time,commands:[...commands],reachedExit:true
+      });
+    };
+    delete d.dataset.stage;
+    if(reduced()){paint(pos,route);finish();return;}
+    running=true;refresh();paint(route[0],route.slice(0,1));
+    for(let i=1;i<route.length;i++){
+      scheduled.push(setTimeout(()=>paint(route[i],route.slice(0,i+1)),i*225));
     }
-    paint(pos,path);
-    if(pos[0]!==2||pos[1]!==1){
-      say(feedback,'ЛУМА ещё не на выходе. Можно дописать стрелки или начать заново.');
-      return;
-    }
-    solve(ctx,feedback,row,'ЛУМА на выходе! Программа сработала: '+commands.map(c=>arrows[c]).join(' ')+'.',{
-      task:6,source:source([record]),trial:record.i,closed:blocked,bTime:time,commands:[...commands],reachedExit:true
-    });
+    scheduled.push(setTimeout(finish,Math.max(1,route.length)*225));
   });
   function refresh(){
     queue.textContent=commands.length?'Команды: '+commands.map(c=>arrows[c]).join(' '):'Команды: пока нет';
-    arrowButtons.forEach(b=>b.disabled=commands.length>=4);
-    run.disabled=!commands.length;
-    clear.disabled=!commands.length;
+    arrowButtons.forEach(b=>b.disabled=running||commands.length>=4);
+    run.disabled=running||!commands.length;
+    clear.disabled=running||!commands.length;
   }
   refresh();
 }
@@ -264,8 +292,12 @@ function mountFlags(host,ctx){
       }
       const xx=xpos(mark);
       const color=index?'#9b491f':'#24694f';
-      d.append(svg('line',{x1:xx,x2:xx,y1:13,y2:47,stroke:color,'stroke-width':3}),
+      const pin=svg('g',{class:'ruler-pin','data-flag':index+1});
+      pin.append(svg('line',{x1:xx,x2:xx,y1:13,y2:47,stroke:color,'stroke-width':3}),
         svg('path',{d:'M'+xx+' 13h'+(xx>300?-17:17)+'v13h'+(xx>300?17:-17)+'z',fill:color}));
+      const ball=svg('circle',{cx:xpos(item.value),cy:50,r:5,fill:color,class:'ruler-ball'});
+      ball.style.setProperty('--roll-from',-(xpos(item.value)-xpos(0))+'px');
+      d.append(ball,pin);
       flags.push({trial:item.i,distance:item.value,mark});
       if(index===0){
         say(feedback,'Первый флажок на месте. Теперь второй!',true);

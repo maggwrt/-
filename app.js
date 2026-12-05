@@ -1,8 +1,8 @@
 import {quests} from './quest.js?v=puzzle-deck-1';
 import {createLore,portrait} from './lore.js?v=puzzle-deck-1';
-import {motionPuzzles} from './puzzles-motion.js?v=puzzle-deck-1';
-import {materialsPuzzles} from './puzzles-materials.js?v=puzzle-deck-1';
-import {shadowPuzzles} from './puzzles-shadow.js?v=puzzle-deck-1';
+import {motionPuzzles} from './puzzles-motion.js?v=game-viz-1';
+import {materialsPuzzles} from './puzzles-materials.js?v=game-viz-1';
+import {shadowPuzzles} from './puzzles-shadow.js?v=game-viz-1';
 import {forecastGuide} from './forecast.js?v=dual-mission-1';
 import {mountAiReview} from './ai-review.js?v=dual-mission-1';
 import {stationLore} from './station-lore.js?v=dual-mission-1';
@@ -176,7 +176,7 @@ function renderInformatics(id,d,{replay=false}={}){
  const mission=informatics[id], section=$('#informatics-view');
  if(!mission||!section)return;
  section.innerHTML='<header class="puzzle-title"><h2 id="info-title" tabindex="-1">'+escape(mission.title)+'</h2><p>'+escape(mission.intro)+'</p></header><div id="puzzle-host"></div><div id="puzzle-finished" class="puzzle-row" hidden><p id="info-saved" class="puzzle-saved" role="status"></p><button class="text-link" type="button" id="puzzle-replay">Сыграть заново</button></div>';
- const host=$('#puzzle-host'), controller=new AbortController();
+ const host=$('#puzzle-host');host.dataset.game=String(id);const controller=new AbortController();
  puzzleState={controller,cleanup:null};
  const alive=()=>active===id&&host.isConnected&&!controller.signal.aborted;
  const updateStatus=()=>{

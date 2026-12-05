@@ -1,0 +1,56 @@
+/* Each puzzle uses one lightweight illustrated stage, no new navigation. */
+.game-image {display:block;width:min(100%,36rem);height:auto;margin:.2rem auto .5rem}
+#puzzle-host .puzzle-clue {background:#f5f2e3;border:1px solid #e8dfc7}
+#puzzle-host[data-game="2"] .puzzle-clue,#puzzle-host[data-game="9"] .puzzle-clue {background:#edf5ee;border-color:#dbe9df}
+.safe-stage {display:grid;grid-template-columns:minmax(0,1fr) clamp(74px,26%,136px);align-items:center;gap:.45rem}
+.safe-field {min-width:0}
+.safe-image {overflow:visible;margin:0}
+.safe-contents {opacity:0}
+.safe-door {transform-box:fill-box;transform-origin:left center}
+.safe-image[data-state=open] .safe-door {transform:translateX(-1px) scaleX(.24);opacity:.86}
+.safe-image[data-state=open] .safe-contents {opacity:1}
+.safe-image[data-state=wrong] text {fill:#ffbfa2}
+.boat-map,.boat-battery {opacity:0}
+.boat-map[data-visible=true],.boat-battery[data-visible=true] {opacity:1}
+.game-image[data-state=over] .boat-deck {transform:translateY(12px) rotate(5deg);transform-origin:center}
+.game-image[data-state=departed] .boat-deck {transform:translateX(122px) translateY(3px) scale(.8);transform-origin:center}
+.tank-cube {transform-box:fill-box;transform-origin:center}
+.game-image[data-state=float] .tank-cube {transform:translateY(34px)}
+.game-image[data-state=sink] .tank-cube {transform:translateY(70px) rotate(12deg)}
+.sort-stage strong {display:block}
+.sort-stage strong+span {display:block;color:#654731;font-weight:650;margin-top:.2rem}
+.sort-stage p:empty {display:none}
+.rhythm-lit {outline:2px solid #2a715a;outline-offset:1px;background:#d7edbc!important}
+.maze-bot {transform:translate(50px,108px)}
+svg[data-stage=arrived] .maze-bot .game-robot-body {filter:drop-shadow(0 0 2px #387553)}
+svg[data-stage=blocked] .maze-bot .game-robot-body {filter:drop-shadow(0 0 2px #b15735)}
+.shadow-receiver {width:fit-content;padding:.48rem .6rem .5rem;border-radius:.9rem;background:#1f4946;border:1px solid #49766b;box-shadow:0 6px 12px #203f4720;margin:.6rem 0}
+#puzzle-host .shadow-receiver .shadow-puzzle-frame {margin:0 0 .45rem!important;width:min(46vw,11rem)!important}
+.receiver-state {display:flex;align-items:center;gap:.35rem;color:#f2e8c2;font-size:.73rem;font-weight:800}
+.receiver-state:before {content:'';width:.55rem;height:.55rem;border-radius:50%;background:#dfa264}
+.shadow-receiver[data-receiver=restored] .receiver-state {color:#dcf4d0}
+.shadow-receiver[data-receiver=restored] .receiver-state:before {background:#a9df83;box-shadow:0 0 5px #a9df8385}
+.shadow-receiver[data-receiver=partial] .receiver-state:before {background:#e8a26d}
+@media (prefers-reduced-motion:no-preference) {
+ .safe-door {transition:transform .35s ease,opacity .28s}
+ .safe-contents {transition:opacity .25s ease .14s}
+ .safe-image[data-state=wrong] .safe-door {animation:game-latch .28s ease both}
+ .boat-deck {transition:transform .65s cubic-bezier(.36,.1,.35,1)}
+ .boat-map,.boat-battery {transition:opacity .2s ease}
+ .tank-cube {transition:transform .52s cubic-bezier(.25,.25,.5,1)}
+ .game-image[data-state=compare] .cup-sugar {animation:game-dissolve var(--sugar-time,1s) ease-out both}
+ .maze-bot {transition:transform .19s ease-in-out}
+ .ruler-ball {animation:game-roll .48s ease-out both}
+ .ruler-pin {animation:game-flag .23s ease-out .36s both}
+ [data-slot=restored] {animation:game-signal .45s ease both}
+ @keyframes game-latch {25%,75% {transform:translateX(2px)}50% {transform:translateX(-2px)}}
+ @keyframes game-dissolve {to {opacity:.05}}
+ @keyframes game-roll {from {transform:translateX(var(--roll-from,0px))} to {transform:translateX(0)}}
+ @keyframes game-flag {from {transform:translateY(-8px);opacity:0} to {transform:translateY(0);opacity:1}}
+ @keyframes game-signal {from {opacity:.3} to {opacity:1}}
+}
+.game-image[data-state=binFloat] .tank-cube {transform:translate(-132px,57px)}
+.game-image[data-state=binSink] .tank-cube {transform:translate(132px,57px)}
+#puzzle-host[data-game="3"] .game-image {width:min(100%,19rem);flex:0 0 min(100%,19rem)}
+@media (prefers-reduced-motion:reduce) {.game-image[data-state=compare] .cup-sugar {opacity:.05}}
+#puzzle-host[data-game="6"] button[aria-label] {min-width:44px}
