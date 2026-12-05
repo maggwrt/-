@@ -7,9 +7,9 @@
   <meta name="description" content="Исследовательская экспедиция с роботом ЛУМОЙ: виртуальные опыты и командные открытия. Физика и информатика, 6 класс.">
   <title>Зов Земли — исследуем вместе с ЛУМОЙ</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233654d7'/%3E%3Ccircle cx='20' cy='20' r='8' fill='%23e9f1bd'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=expedition-labs-3d">
-  <link rel="stylesheet" href="lore.css?v=expedition-labs-3d">
-  <script type="module" src="app.js?v=expedition-labs-3d"></script>
+  <link rel="stylesheet" href="styles.css?v=atlas-story-1">
+  <link rel="stylesheet" href="lore.css?v=atlas-story-1">
+  <script type="module" src="app.js?v=atlas-story-1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">К содержанию</a>
@@ -33,8 +33,8 @@
         <section class="hero" aria-labelledby="hero-title">
           <div class="hero-copy">
             <p class="hero-kicker">ПОЛЕВОЙ ТЕРМИНАЛ · ФИЗИКА + ИНФОРМАТИКА · 6 КЛАСС</p>
-            <h1 id="hero-title">ЛУМА собирает команду.<br><em>Отправимся исследовать?</em></h1>
-            <p class="intro">Исследуйте явления, проверяйте идеи и оставляйте следующей команде понятный способ проверки.</p>
+            <h1 id="hero-title">ЛУМА потерял полевой атлас.<br><em>Восстановим его по данным?</em></h1>
+            <p class="intro">После сбоя в полевом архиве остались неподтверждённые записи. Проведите опыты и помогите ЛУМЕ восстановить маршрут экспедиции.</p>
             <div class="hero-cta-group"><button class="button-primary" type="button" data-action="route"><span id="hero-cta">К заданиям</span><span aria-hidden="true">→</span></button><button class="hero-story-link" type="button" data-lore-action="intro">Как всё началось <span aria-hidden="true">↗</span></button></div>
             <div class="hero-tags" aria-label="Что ждёт в экспедиции"><span class="hero-tag">3D-опыты с 2D-режимом</span><span class="hero-tag">журнал наблюдений</span><span class="hero-tag">командный атлас</span></div>
           </div>
@@ -46,12 +46,12 @@
           </figure>
           <div class="hero-bottom-strip" aria-label="Коротко об экспедиции"><div class="hero-stat"><b>6</b><span>класс<br><strong>работа в команде</strong></span></div><div class="hero-stat"><b>4К</b><span>наблюдаем<br><strong>в реальной работе</strong></span></div><div class="hero-signal-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
         </section>
-        <section class="expedition-story-strip" aria-label="Статус экспедиции"><div><p class="eyebrow">СТАТУС ЭКСПЕДИЦИИ</p><p>ЛУМА готов к исследованиям. Выберите задание, сделайте прогноз и проверьте его в модели.</p></div><button type="button" class="text-link" data-lore-action="intro">История ЛУМЫ →</button></section>
-        <section class="route" id="route" aria-labelledby="route-title"><div class="section-heading"><div><p class="eyebrow">ФИЗИКА + ИНФОРМАТИКА</p><h2 id="route-title" tabindex="-1">Задания экспедиции</h2></div><p class="route-legend" id="home-status-progress"></p></div><p class="section-description">Номера сохранены из списка заданий. Результаты команды можно собрать в атласе.</p><div class="route-landscape"><div class="route-map-art" aria-hidden="true"></div><ol class="stations research-stations" id="station-list"></ol></div></section>
+        <section class="expedition-story-strip" aria-label="Статус экспедиции"><div><p class="eyebrow">СТАТУС ЭКСПЕДИЦИИ</p><p>ЛУМА на связи. Выберите любую станцию, проверьте предположение и верните страницу в атлас.</p></div><button type="button" class="text-link" data-lore-action="intro">История ЛУМЫ →</button></section>
+        <section class="route" id="route" aria-labelledby="route-title"><div class="section-heading"><div><p class="eyebrow">ФИЗИКА + ИНФОРМАТИКА</p><h2 id="route-title" tabindex="-1">Задания экспедиции</h2></div><p class="route-legend" id="home-status-progress"></p></div><p class="section-description">Начните с любой станции. Семь страниц составляют основной маршрут, а задача №05 — дополнительная запись полевой кухни.</p><p class="archive-progress" id="archive-progress"></p><div class="route-landscape"><div class="route-map-art" aria-hidden="true"></div><ol class="stations research-stations" id="station-list"></ol></div></section>
         <section class="home-resources" aria-label="Разделы ресурса"><article class="resource-card"><span class="resource-icon" aria-hidden="true">▤</span><div><p class="eyebrow">ПАМЯТЬ</p><h3>Атлас открытий</h3><p>Наблюдения и выводы команды.</p><button class="text-link" type="button" data-open="atlas">Открыть атлас →</button></div></article><article class="resource-card"><span class="resource-icon" aria-hidden="true">♧</span><div><p class="eyebrow">КОМАНДА</p><h3>Наша команда</h3><p>Роли и название группы.</p><button class="text-link" type="button" data-open="team">Настроить команду →</button></div></article><article class="resource-card resource-card-muted"><span class="resource-icon" aria-hidden="true">▣</span><div><p class="eyebrow">МЕТОДИКА</p><h3>Для учителя</h3><p>Ход занятия и наблюдения 4К.</p><button class="text-link" type="button" data-open="teacher">Открыть памятку →</button></div></article></section>
         <footer><ol><li><span>1</span> Предположите</li><li><span>2</span> Проверьте</li><li><span>3</span> Обсудите</li><li><span>4</span> Сохраните</li></ol><p class="prototype-label">Учебная экспедиция · исследование и работа с данными</p></footer>
       </div>
-      <section id="mission-view" hidden aria-labelledby="mission-page-title"><div class="mission-topline"><button type="button" class="back-link" data-action="route">← К заданиям</button><span class="mission-meta" id="mission-number"></span></div><div class="mission-heading"><p class="eyebrow">Виртуальная лаборатория</p><h1 id="mission-page-title" tabindex="-1"></h1><p class="mission-description" id="mission-prompt"></p></div><div class="research-layout" id="station-workspace"></div><p class="small mission-save-note" id="save-note">Черновик хранится в этом браузере и сам не отправляется учителю.</p></section>
+      <section id="mission-view" hidden aria-labelledby="mission-page-title"><div class="mission-topline"><button type="button" class="back-link" data-action="route">← К заданиям</button><span class="mission-meta" id="mission-number"></span></div><div class="mission-heading"><p class="eyebrow" id="mission-place">Виртуальная лаборатория</p><h1 id="mission-page-title" tabindex="-1"></h1><p class="mission-description" id="mission-prompt"></p></div><div class="station-context" id="station-context"></div><div class="research-layout" id="station-workspace"></div><p class="small mission-save-note" id="save-note">Черновик хранится в этом браузере и сам не отправляется учителю.</p></section>
     </main>
   </div>
   <dialog id="panel" aria-labelledby="panel-title"><div class="dialog-header"><p class="eyebrow" id="panel-label">Экспедиция</p><button type="button" id="close-panel" class="close-button" aria-label="Закрыть окно">×</button></div><div id="panel-body"></div></dialog>
