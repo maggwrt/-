@@ -1,8 +1,14 @@
-import {createLore,portrait} from './lore.js?v=luma-1';
-import {stationLore} from './station-lore.js?v=expedition-archive-1';
+import {createLore,portrait} from './lore.js?v=dual-mission-1';
+import {motionInfo} from './info-motion.js?v=dual-mission-1';
+import {materialsInfo} from './info-materials.js?v=dual-mission-1';
+import {shadowInfo} from './info-shadow.js?v=dual-mission-1';
+import {forecastGuide} from './forecast.js?v=dual-mission-1';
+import {mountAiReview} from './ai-review.js?v=dual-mission-1';
+import {stationLore,digitalBrief} from './station-lore.js?v=dual-mission-1';
 import {stationTheory} from './station-theory.js?v=atlas-story-1';
 import {labs as motion} from './lab-motion.js';
 import {labs as materials} from './lab-materials.js';
+const informatics={...motionInfo,...materialsInfo,...shadowInfo};
 const labs={...motion,...materials}, ids=[1,2,3,4,5,6,9,10];
 const $=s=>document.querySelector(s), escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='zov-zemli-expedition-v3', obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
@@ -13,8 +19,8 @@ const stationReplies={
   curious:'Как думаете, что произойдёт? Сделайте прогноз перед запуском.',
   thinking:'Запишем условия и прогноз. Потом сравним их с наблюдением.',
   surprised:'О, уже есть наблюдение! Что изменится, если поменять только одно условие?',
-  uncertain:'По одному опыту трудно сделать вывод. С какой строкой его стоит сравнить?',
-  happy:'Сохранили вывод! Новую страницу можно прочитать в дневнике.'
+  uncertain:'Теперь сравните строки: что вы меняли и что наблюдали?',
+  happy:'Вывод в атласе! А с данными опытов можно выполнить цифровую миссию.'
 };
 function stationReaction(mood){
  const portraitHost=$('#brief-luma'), reply=$('#brief-luma-reply');
@@ -37,7 +43,32 @@ const dataQuestions={
 };
 function toast(s){const e=$('#toast');e.textContent=s;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,3200);}
 function save(){try{localStorage.setItem(key,JSON.stringify(state));return true;}catch{$('#save-note').textContent='Автосохранение недоступно. Скачайте данные из атласа до закрытия страницы.';return false;}}
-function draft(n){const d=obj(state.drafts[n]);d.values=obj(d.values);d.trials=Array.isArray(d.trials)?d.trials.filter(x=>x&&typeof x==='object').slice(-50):[];state.drafts[n]=d;return d;}
+const loadedDrafts=new WeakSet();
+function draft(n){
+ const d=obj(state.drafts[n]);state.drafts[n]=d;
+ if(!loadedDrafts.has(d)){
+  loadedDrafts.add(d);d.values=obj(d.values);
+  // In older builds, moving a control could mutate the last trial's settings.
+  // Its printed conditions are the original snapshot used to compute that trial.
+  const migrate=list=>(Array.isArray(list)?list:[]).filter(x=>x&&typeof x==='object').slice(-50).map(t=>{
+   const settings={...obj(t.settings)}, conditions=Array.isArray(t.conditions)?t.conditions:[];
+   for(const c of labs[n].controls){
+    const value=conditions.find(x=>x?.label===c.label)?.value;
+    if(typeof value!=='string')continue;
+    if(c.type==='select'){
+     const option=c.options.find(o=>o.label===value);if(option)settings[c.id]=option.value;
+    }else{
+     const numeric=c.unit&&value.endsWith(' '+c.unit)?value.slice(0,-c.unit.length-1):!c.unit?value:'';
+     if(/^-?\d+(?:[,.]\d+)?$/.test(numeric))settings[c.id]=valid(c,Number(numeric.replace(',','.')));
+    }
+   }
+   return {...t,settings:Object.keys(settings).length?settings:null};
+  });
+  d.trials=migrate(d.trials);
+  if(d.saved&&typeof d.saved==='object')d.saved.trials=migrate(d.saved.trials);
+ }
+ return d;
+}
 const pad=n=>String(n).padStart(2,'0');
 const fmt=(c,v)=>c.type==='select'?(c.options.find(o=>String(o.value)===String(v))?.label??v):String(v).replace('.',',')+(c.unit?' '+c.unit:'');
 function valid(c,v){if(c.type==='select')return c.options.find(o=>String(o.value)===String(v))?.value??c.value;
@@ -48,17 +79,54 @@ function control(c,i,v){
  return '<label class="field" for="research-control-'+i+'"><span>'+escape(c.label)+(c.type!=='select'?': <output id="value-'+i+'">'+escape(fmt(c,v))+'</output>':'')+'</span>'+tag+'</label>';
 }
 function closeMenu(){const h=$('#site-header');h.classList.remove('is-menu-open');h.dataset.menuOpen='false';$('[data-menu-toggle]').setAttribute('aria-expanded','false');}
-function cards(){const count=ids.filter(i=>draft(i).saved).length;$('#home-status-progress').textContent='Выводов в атласе: '+count+' из '+ids.length;
- const core=ids.filter(i=>i!==5&&draft(i).saved).length;
- $('#archive-progress').textContent=core===7?'Основной атлас восстановлен. Открыта итоговая запись ЛУМЫ.':'Восстановлено страниц основного атласа: '+core+' из 7.';
- $('#station-list').innerHTML=ids.map(i=>'<li value="'+i+'"><button class="station active" type="button" data-lab="'+i+'"><span class="station-number">'+pad(i)+'</span><strong>'+escape(labs[i].title)+'</strong><span class="station-place">'+escape(stationLore[i].location)+'</span><span class="status">'+(i===5?'Дополнительно · ':'')+(draft(i).saved?'Вывод сохранён':'Открыть задание')+'</span></button></li>').join('');
+function cards(){
+ const count=ids.filter(i=>i!==5&&draft(i).saved).length;
+ const digital=ids.filter(i=>i!==5&&draft(i).informatics?.summary).length;
+ $('#home-status-progress').textContent='Физика '+count+'/7 · Информатика '+digital+'/7';
+ $('#archive-progress').textContent=count===7&&digital===7?'Готово: семь выводов и семь цифровых миссий сохранены.':count===7?'Физическая часть атласа восстановлена. Цифровые миссии можно доделать в любом порядке.':'На каждой станции: опыт и цифровая миссия по его данным.';
+ $('#station-list').innerHTML=ids.map(i=>{
+  const d=draft(i), physical=d.saved?'Физика ✓':'Физика', digital=d.informatics?.summary?'Информатика ✓':'Информатика';
+  return '<li value="'+i+'"><button class="station active" type="button" data-lab="'+i+'"><span class="station-number">'+pad(i)+'</span><strong>'+escape(labs[i].title)+'</strong><span class="station-place">'+escape(stationLore[i].location)+'</span><span class="station-badges"><span>'+physical+'</span><span>'+digital+'</span></span><span class="status">'+(i===5?'Дополнительно · ':'')+(d.saved&&d.informatics?.summary?'Готово':'Открыть задание')+'</span></button></li>';
+ }).join('');
+}
+function updateForecast(id,d){
+ const question=$('#forecast-question'), starter=$('#forecast-starter');
+ const current=Object.fromEntries(labs[id].controls.map(c=>[c.id,valid(c,d.values[c.id])]));
+ const guide=forecastGuide(id,current,d.trials.at(-1)?.settings??null);
+ if(question.textContent!==guide.question)question.textContent=guide.question;
+ if(starter.textContent!==guide.starter)starter.textContent=guide.starter;
+}
+function renderInformatics(id,d,{initial=false}={}){
+ const mission=informatics[id], section=$('#informatics-view');
+ if(!mission||!section)return;
+ if(initial)section.innerHTML='<header class="info-heading"><div><p class="eyebrow">02 / ИНФОРМАТИКА</p><h2 id="info-title" tabindex="-1">'+escape(mission.title)+'</h2><p>'+escape(digitalBrief[id])+' '+escape(mission.intro)+'</p></div><div class="info-metadata"><span class="info-chip">'+escape(mission.concept)+'</span><span class="info-chip info-status" id="info-status" role="status"></span></div></header><div class="info-workbench"><div id="info-host"></div><p id="info-saved" class="info-feedback" hidden></p></div>';
+ const updateStatus=()=>{
+  const chip=$('#info-status'), note=$('#info-saved'), record=d.informatics;
+  chip.textContent=record?.summary?'✓ Миссия сохранена':'В работе';
+  chip.classList.toggle('is-saved',Boolean(record?.summary));
+  note.hidden=!record?.summary;
+  note.textContent=record?.summary?'В атласе: '+record.summary:'';
+ };
+ updateStatus();
+ const host=document.createElement('div');host.id='info-host';
+ $('#info-host').replaceWith(host);
+ mission.mount(host,{
+  trials:d.trials.slice(),compute:values=>labs[id].compute(values),prior:d.informatics??null,
+  complete(record){
+   if(active!==id||!host.isConnected||typeof record?.summary!=='string'||!record.summary.trim())return false;
+   d.informatics={title:mission.title,concept:mission.concept,summary:record.summary.trim(),artifact:record.artifact??null};
+   const ok=save();updateStatus();lore?.sync();
+   toast(ok?'Цифровая миссия сохранена в атласе.':'Миссия сохранена до закрытия страницы. Выгрузите атлас.');
+   return ok;
+  }
+ });
 }
 function home(route=false,focus=false,update=true){clearLab();if(panel.open)panel.close();active=null;$('#mission-view').hidden=true;$('#home-view').hidden=false;document.title='Зов Земли — исследуем вместе с ЛУМОЙ';if(update)history.pushState(null,'',route?'#route':'#home');cards();if(route){$('#route').scrollIntoView();if(focus)$('#route-title').focus({preventScroll:true});}else if(focus)scrollTo(0,0);}
 function station(id,update=true){clearLab();if(!ids.includes(id))return home(true);if(panel.open)panel.close();active=id;if(update)history.pushState(null,'','#station-'+id);$('#home-view').hidden=true;$('#mission-view').hidden=false;
  const l=labs[id],d=draft(id),story=stationLore[id],theory=stationTheory[id];document.title='Задание '+pad(id)+' · '+l.title+' — Зов Земли';$('#mission-number').textContent='Задание '+pad(id)+' · Командная работа'+(id===5?' · Дополнительно':'');$('#mission-place').textContent=story.location;$('#mission-page-title').textContent=l.title;$('#mission-prompt').textContent=l.prompt;
  $('#station-context').innerHTML='<section class="station-brief" aria-labelledby="brief-heading"><div class="brief-signal" aria-hidden="true">◉</div><div><p class="eyebrow">ЛУМА · ПОЛЕВОЕ СООБЩЕНИЕ '+pad(id)+'</p><h2 id="brief-heading">Зачем экспедиции этот опыт?</h2><p>'+escape(story.brief)+'</p><p class="brief-mission"><strong>Задача команды:</strong> '+escape(story.mission)+'</p></div></section><section class="station-theory" aria-labelledby="theory-heading"><p class="eyebrow">ПЕРЕД ОПЫТОМ</p><h2 id="theory-heading">'+escape(theory.term)+'</h2><p>'+escape(theory.text)+'</p><p class="theory-check"><strong>Как проверить:</strong> '+escape(theory.check)+'</p></section>';
- $('#station-workspace').innerHTML='<section class="stage-panel"><p class="eyebrow">ВИРТУАЛЬНЫЙ ОПЫТ</p><h2>Условия и прогноз</h2><p class="note">'+escape(l.guidance)+'</p><form id="experiment-form"><div class="research-fields">'+l.controls.map((c,i)=>control(c,i,valid(c,d.values[c.id]))).join('')+'<label class="field">Что произойдёт при этих настройках?<textarea id="forecast" maxlength="500" rows="2" required placeholder="Запишите прогноз своими словами">'+escape(d.forecast)+'</textarea></label></div><button class="button-primary" type="submit">Провести опыт →</button></form><div class="station-luma"><div id="brief-luma" class="brief-luma" aria-hidden="true"></div><p id="brief-luma-reply" class="brief-luma-reply"></p></div><section id="model-result" aria-live="polite"></section></section><section class="stage-panel"><p class="eyebrow">РАБОТА С ДАННЫМИ</p><h2>Журнал опытов</h2><p>'+escape(dataQuestions[id])+'</p><div id="research-journal"></div><form id="conclusion-form"><div class="research-fields"><label class="field">Вывод команды<textarea id="conclusion" maxlength="1600" rows="4" required placeholder="Что подтвердилось или изменилось? На какие данные вы опираетесь?">'+escape(d.conclusion)+'</textarea></label></div><button class="button-primary" type="submit">Сохранить в атлас</button><p class="small" id="conclusion-status" role="status"></p></form><aside class="station-recovered" id="station-recovered" hidden><p class="eyebrow">ЛУМА · ЗАПИСЬ ВОССТАНОВЛЕНА</p><p id="recovered-text"></p><button class="text-link" type="button" data-lore-action="diary" data-lore-station="'+id+'">Открыть запись в дневнике →</button></aside></section>';
- if(d.trials.length){const t=d.trials.at(-1);result(t,t.settings?l.compute(t.settings).scene:null);}journal(d);showRecovered(id,d);stationReaction(d.saved?'happy':d.trials.length>1?'uncertain':d.trials.length?'surprised':d.forecast?'thinking':'curious');
+ $('#station-workspace').innerHTML='<section class="stage-panel"><p class="eyebrow">01 / ФИЗИКА · ВИРТУАЛЬНЫЙ ОПЫТ</p><h2 id="physics-title" tabindex="-1">Условия и прогноз</h2><p class="note">'+escape(l.guidance)+'</p><form id="experiment-form"><div class="research-fields">'+l.controls.map((c,i)=>control(c,i,valid(c,d.values[c.id]))).join('')+'<div class="forecast-card"><label class="field" for="forecast"><strong>Прогноз команды</strong><span id="forecast-question"></span></label><p class="forecast-starter">Можно начать так: <span id="forecast-starter"></span></p><textarea id="forecast" maxlength="500" rows="2" required aria-describedby="forecast-question forecast-starter" placeholder="Напишите свою догадку">'+escape(d.forecast)+'</textarea></div></div><button class="button-primary" type="submit">Провести опыт →</button></form><div class="station-luma"><div id="brief-luma" class="brief-luma" aria-hidden="true"></div><p id="brief-luma-reply" class="brief-luma-reply"></p></div><section id="model-result" aria-live="polite"></section></section><section class="stage-panel"><p class="eyebrow">РАБОТА С ДАННЫМИ</p><h2>Журнал опытов</h2><p>'+escape(dataQuestions[id])+'</p><div id="research-journal"></div><form id="conclusion-form"><div class="research-fields"><label class="field">Вывод команды<textarea id="conclusion" maxlength="1600" rows="4" required placeholder="Что подтвердилось или изменилось? На какие данные вы опираетесь?">'+escape(d.conclusion)+'</textarea></label></div><button class="button-primary" type="submit">Сохранить в атлас</button><p class="small" id="conclusion-status" role="status"></p></form><button type="button" class="text-link station-next" data-jump="info-title">К цифровой миссии ↓</button><aside class="station-recovered" id="station-recovered" hidden><p class="eyebrow">ЛУМА · ЗАПИСЬ ВОССТАНОВЛЕНА</p><p id="recovered-text"></p><button class="text-link" type="button" data-lore-action="diary" data-lore-station="'+id+'">Открыть запись в дневнике →</button></aside></section>';
+ if(d.trials.length){const t=d.trials.at(-1);result(t,t.settings?l.compute(t.settings).scene:null);}journal(d);showRecovered(id,d);updateForecast(id,d);renderInformatics(id,d,{initial:true});stationReaction(d.saved?'happy':d.trials.length>1?'uncertain':d.trials.length?'surprised':d.forecast?'thinking':'curious');
  scrollTo(0,0);$('#mission-page-title').focus({preventScroll:true});
 }
 function showRecovered(id,d){const box=$('#station-recovered');if(!box)return;box.hidden=!d.saved;$('#recovered-text').textContent=d.saved?stationLore[id].recovered:'';}
@@ -95,12 +163,35 @@ function result(t,scene){
 function journal(d){$('#research-journal').innerHTML=d.trials.length?'<div class="trial-table-wrap"><table class="trial-table"><thead><tr><th scope="col">№</th><th scope="col">Условия</th><th scope="col">Прогноз</th><th scope="col">Наблюдение</th></tr></thead><tbody>'+d.trials.map((t,i)=>'<tr><th scope="row">'+(i+1)+'</th><td>'+readings(t.conditions)+'</td><td>'+escape(t.forecast)+'</td><td>'+escape(t.summary)+readings(t.measurements)+'</td></tr>').join('')+'</tbody></table></div>':'<p>Записей пока нет.</p>';
  $('#conclusion-form button').disabled=d.trials.length<2;$('#conclusion-status').textContent=d.trials.length<2?'Проведите не менее двух опытов.':d.saved?'В атласе уже есть сохранённый вывод.':'Сравните данные и обоснуйте вывод.';}
 function open(title,label,html){$('#panel-label').textContent=label;$('#panel-body').innerHTML='<section class="dialog-content"><h2 id="panel-title">'+escape(title)+'</h2>'+html+'</section>';if(!panel.open)panel.showModal();panel.scrollTop=0;}
-function entries(){return ids.filter(i=>draft(i).saved).map(i=>({id:i,title:labs[i].title,model:i===5?'условная':'виртуальная',...draft(i).saved}));}
-function atlas(){const e=entries();open('Наш атлас','Открытия команды','<p>Команда: <strong>'+escape(state.team||'Исследователи')+'</strong></p>'+(e.length?e.map(x=>'<article class="atlas-entry"><h3>'+pad(x.id)+' · '+escape(x.title)+'</h3><p>'+escape(x.conclusion)+'</p><button class="button-secondary" type="button" data-lab="'+x.id+'">Открыть задание →</button></article>').join('')+'<button class="button-primary" data-export type="button">Скачать атлас · JSON ↓</button>':'<p>В атласе пока нет записей. Сравните опыты и сохраните вывод на странице задания.</p>')+'<p class="small">Данные хранятся в этом браузере и не отправляются учителю автоматически.</p>');}
-function download(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({team:state.team||'Исследователи',entries:entries()},null,2)],{type:'application/json'}));a.href=u;a.download='zov-zemli-atlas.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
+function entries(){
+ return ids.flatMap(id=>{
+  const d=draft(id);
+  if(!d.saved&&!d.informatics?.summary)return [];
+  return [{id,title:labs[id].title,model:id===5?'условная':'виртуальная',conclusion:d.saved?.conclusion??null,trials:d.trials,conclusionTrials:d.saved?.trials??null,informatics:d.informatics??null}];
+ });
+}
+function atlas(){
+ const e=entries();
+ open('Наш атлас','Открытия команды','<p>Команда: <strong>'+escape(state.team||'Исследователи')+'</strong></p>'+
+ (e.length?e.map(x=>'<article class="atlas-entry"><h3>'+pad(x.id)+' · '+escape(x.title)+'</h3>'+
+ '<p><strong>Физика:</strong> '+escape(x.conclusion||'Вывод пока не сохранён.')+'</p>'+
+ '<p><strong>Информатика:</strong> '+(x.informatics?.summary?escape(x.informatics.summary):'Миссия ещё не завершена.')+'</p>'+
+ '<button class="button-secondary" type="button" data-lab="'+x.id+'">Открыть задание →</button></article>').join(''):'<p>В атласе пока нет записей. Сохраните вывод по физике или результат цифровой миссии.</p>')+
+ '<div class="atlas-toolbox"><div><p class="eyebrow">ОБЩАЯ ПРОВЕРКА</p><h3>Проверьте ответ нейросети</h3><p>Возьмите данные о кубиках или горке. Сравните ответ из одобренной учителем нейросети с журналом.</p></div><button class="button-secondary" type="button" data-open="ai">Открыть проверку →</button></div>'+
+ (e.length||state.aiReview?'<button class="button-primary" data-export type="button">Скачать атлас · JSON ↓</button>':'')+
+ '<p class="small">Данные хранятся в этом браузере и не отправляются учителю автоматически.</p>');
+}
+function ai(){
+ open('Проверка ответа нейросети','Общая миссия','<div id="ai-review-host"></div><p><button class="text-link" type="button" data-open="atlas">← Вернуться в атлас</button></p>');
+ mountAiReview($('#ai-review-host'),{entries:entries().filter(x=>x.conclusion),state,save});
+}
+function download(){
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({team:state.team||'Исследователи',entries:entries(),aiReview:state.aiReview??null},null,2)],{type:'application/json'}));
+ a.href=u;a.download='zov-zemli-atlas.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
 function team(){open('Наша команда','Работа вместе','<p>Договоритесь, кто предлагает способ проверки, кто ведёт журнал, кто сравнивает данные и кто помогает согласовать общий вывод. На следующем задании можно поменяться ролями.</p><form id="team-form" class="research-fields"><label class="field">Название команды без фамилий<input id="team-name" maxlength="50" value="'+escape(state.team)+'"></label><button class="button-primary">Сохранить название</button></form>');}
-function teacher(){open('Памятка учителю','Для учителя','<p>Попросите группы сделать прогноз до запуска модели, сравнить опыты, обосновать вывод по данным и выгрузить атлас.</p><h3>Наблюдение за 4К</h3><p>Фиксируйте, кто предлагает варианты проверки, объясняет расхождение, аргументирует вывод и помогает договориться. Модель не выставляет оценки за 4К.</p><h3>Данные модели</h3><p>Полученные числа описывают упрощённые модели, а не физические измерения. В задании №5 даже шкала времени условная.</p><p class="note">Это памятка, а не кабинет учителя. Регистрации и общего списка команд пока нет.</p>');}
-const panels={atlas,team,teacher};
+function teacher(){open('Памятка учителю','Для учителя','<p>Попросите группы сделать прогноз до запуска модели, сравнить опыты, затем выполнить цифровую миссию по тем же данным и выгрузить атлас.</p><h3>Наблюдение за 4К</h3><p>Фиксируйте, кто предлагает варианты проверки, объясняет расхождение, аргументирует вывод и помогает договориться. Модель не выставляет оценки за 4К.</p><h3>Проверка нейросети</h3><p>Выберите одобренный школой сервис. Не передавайте имена и другие личные данные. Один ученик составляет запрос, второй сверяет числа с журналом, третий ищет, не выходит ли вывод за пределы данных, четвёртый помогает команде согласовать итог.</p><h3>Данные модели</h3><p>Полученные числа описывают упрощённые модели, а не физические измерения. В задании №5 даже шкала времени условная.</p><p class="note">Это памятка, а не кабинет учителя. Регистрации и общего списка команд пока нет.</p>');}
+const panels={atlas,team,teacher,ai};
 async function heroStart(){
  const mount=$('#hero-scene'), fallbackArt=$('#hero-fallback'), section=$('#hero-interactive');
  const greet=$('#hero-greet'), status=$('#hero-reply'), motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -128,19 +219,20 @@ async function heroStart(){
 document.addEventListener('click',ev=>{const target=ev.target.closest('button,a');if(!target)return;
  if(target.matches('[data-menu-toggle]')){const h=$('#site-header'),v=h.classList.toggle('is-menu-open');h.dataset.menuOpen=String(v);target.setAttribute('aria-expanded',String(v));return;}
  if(target.closest('#site-nav'))closeMenu();
+ if(target.dataset.jump){const dest=document.getElementById(target.dataset.jump);dest?.scrollIntoView();dest?.focus({preventScroll:true});return;}
  if(target.dataset.lab){closeMenu();station(Number(target.dataset.lab));}
  else if(target.dataset.action){ev.preventDefault();closeMenu();home(target.dataset.action==='route',true);}
  else if(target.dataset.open)panels[target.dataset.open]?.();
  else if(target.hasAttribute('data-export'))download();});
 document.addEventListener('input',ev=>{if(active===null)return;const e=ev.target,d=draft(active);
  if(e.id==='forecast'||e.id==='conclusion'){e.setCustomValidity('');d[e.id]=e.value;save();if(e.id==='forecast'&&e.value.trim())stationReaction('thinking');}
- else if(e.dataset.control){const c=labs[active].controls.find(x=>x.id===e.dataset.control);if(!c)return;d.values[c.id]=valid(c,e.value);const o=e.dataset.out&&document.getElementById(e.dataset.out);if(o)o.value=fmt(c,d.values[c.id]);save();stationReaction('thinking');}});
+ else if(e.dataset.control){const c=labs[active].controls.find(x=>x.id===e.dataset.control);if(!c)return;d.values[c.id]=valid(c,e.value);const o=e.dataset.out&&document.getElementById(e.dataset.out);if(o)o.value=fmt(c,d.values[c.id]);save();updateForecast(active,d);stationReaction('thinking');}});
 document.addEventListener('submit',ev=>{const id=ev.target.id;if(!['team-form','experiment-form','conclusion-form'].includes(id))return;ev.preventDefault();
  if(id==='team-form'){state.team=$('#team-name').value.trim().slice(0,50);const ok=save();panel.close();toast(ok?'Название команды сохранено.':'Название доступно только до закрытия страницы.');return;}
  if(active===null)return;const d=draft(active),l=labs[active];
  if(id==='experiment-form'){const el=$('#forecast'),f=el.value.trim();if(!f){el.setCustomValidity('Сначала сделайте прогноз.');el.reportValidity();return;}
  const vals=Object.fromEntries(l.controls.map((c,i)=>[c.id,valid(c,$('#research-control-'+i).value)]));let x;try{x=l.compute(vals);}catch{toast('Не удалось провести опыт.');return;}
- const t={settings:vals,forecast:f,conditions:l.controls.map(c=>({label:c.label,value:fmt(c,vals[c.id])})),summary:x.summary,measurements:x.measurements};d.values=vals;d.trials=[...d.trials,t].slice(-50);el.value='';d.forecast='';save();result(t,x.scene);journal(d);stationReaction(d.trials.length===1?'surprised':'uncertain');}
+ const t={settings:vals,forecast:f,conditions:l.controls.map(c=>({label:c.label,value:fmt(c,vals[c.id])})),summary:x.summary,measurements:x.measurements};d.values={...vals};d.trials=[...d.trials,t].slice(-50);el.value='';d.forecast='';save();result(t,x.scene);journal(d);updateForecast(active,d);renderInformatics(active,d);stationReaction(d.trials.length===1?'surprised':'uncertain');}
  else {const el=$('#conclusion'),s=el.value.trim();if(!s){el.setCustomValidity('Запишите вывод команды.');el.reportValidity();return;}if(d.trials.length<2)return;d.conclusion=s;d.saved={conclusion:s,trials:d.trials.slice()};const ok=save();showRecovered(active,d);stationReaction('happy');lore?.sync();$('#conclusion-status').textContent=ok?'Вывод и опыты сохранены в атласе. Запись открыта в дневнике ЛУМЫ.':'Вывод доступен до закрытия страницы. Скачайте атлас.';}
 });
 $('#close-panel').addEventListener('click',()=>panel.close());window.addEventListener('popstate',route);window.addEventListener('hashchange',route);
