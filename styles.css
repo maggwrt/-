@@ -66,7 +66,7 @@ h1 { font-size: clamp(37px, 4.15vw, 61px); font-weight: 820; line-height: 1.07; 
 .scene-mount canvas { width: 100%; height: 100%; display: block; max-width: 100%; }
 .scene-hero .scene-mount { position: absolute; inset: 0; }
 .scene-fallback { position: absolute; inset: 28px 0 0; display: grid; place-items: center; }
-.scene-fallback svg { width: 100%; height: 100%; max-height: 360px; }
+.scene-fallback > svg { width: 100%; height: 100%; max-height: 360px; }
 .scene-label { position: absolute; left: 20px; top: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #d1dae5; border-radius: 30px; background: #ffffffd9; color: #42526e; font-size: 11px; font-weight: 650; z-index: 3; backdrop-filter: blur(8px); }
 .scene-label::before { content: ''; width: 6px; height: 6px; background: var(--blue); border-radius: 50%; }
 .scene-hint { position: absolute; bottom: 16px; left: 18px; right: 18px; text-align: center; color: #63718a; font-size: 11px; z-index: 3; pointer-events: none; }
@@ -733,7 +733,7 @@ body {
 .scene-hero::after { display: none; }
 .scene-mount { z-index: 1; }
 .scene-fallback { inset: 0; opacity: .85; }
-.scene-fallback svg { max-height: 450px; }
+.scene-fallback > svg { max-height: 450px; }
 .scene-label { top: 18px; left: auto; right: 17px; background: #faf8f1df; border-color: #faf8f18c; color: var(--ink); box-shadow: 0 5px 20px #0d392b22; }
 .scene-hint { color: #f4f1e8; text-shadow: 0 1px 3px #163b33b8; }
 .hero-ornament { display: none; }
@@ -1238,3 +1238,20 @@ footer { margin: 18px 0 14px; padding-top: 11px; }
 .station-recovered {margin-top:.85rem;padding:.72rem .8rem;background:#edf6ed;border:1px solid #d3e6d5;border-radius:.68rem;color:#203d39}
 .station-recovered[hidden] {display:none!important}
 @media (max-width:760px){.station-context{grid-template-columns:minmax(0,1fr)}.brief-signal{width:1.8rem;height:1.8rem}.station-brief{gap:.65rem}}
+
+/* LUMA's controls are a native button: mouse, touch and keyboard use the same greeting. */
+.luma-controls {display:grid;justify-items:end;gap:.3rem;max-width:none;padding:0;background:none;text-align:right}
+.luma-controls p {margin:0;padding:.28rem .65rem;background:#173d34;border-radius:1rem}
+.luma-controls p:empty {display:none}
+.luma-greet {pointer-events:auto;font:inherit;font-weight:700;font-size:.81rem;padding:.54rem .78rem;min-height:44px;border-radius:2rem;color:#fffaf0;background:#173d34;border:1px solid #f4f8e98c;cursor:pointer}
+.luma-greet:hover {background:#275f52}
+.luma-greet:focus-visible {outline:3px solid #fff4bc;outline-offset:3px}
+#hero-fallback .lore-portrait {width:min(75%, 310px);height:auto;max-height:80%;margin:0;background:#c9e6d270;border-radius:32%}
+.brief-luma {width:clamp(3rem,7vw,5.25rem);aspect-ratio:1;align-self:start;display:grid;place-items:center;background:#d7e3ff;border-radius:.85rem}
+.brief-luma .lore-portrait {display:block;width:100%;height:auto;margin:0}
+.station-luma {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.65rem;margin-top:.85rem;padding:.55rem .65rem;background:#edf2ff;border-radius:.8rem;color:#203457}
+.station-luma .brief-luma-reply {margin:0;font-size:.85rem;line-height:1.45}
+@media (prefers-reduced-motion: no-preference) {
+ .lore-portrait:not([data-luma-mood="sleepy"]) .luma-eyes {transform-box:fill-box;transform-origin:center;animation:luma-blink 4.7s infinite}
+ @keyframes luma-blink {0%,62%,66%,100% {transform:scaleY(1)} 64% {transform:scaleY(.13)}}
+}

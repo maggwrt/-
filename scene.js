@@ -1,5 +1,7 @@
 import * as THREE from './assets/vendor/three.module.min.js';
 
+import { faces } from './luma-face.js?v=luma-1';
+
 // All geometry is built locally. No CDN, model service or runtime asset request.
 export function createExpeditionScene(container, options = {}) {
   if (!(container instanceof HTMLElement)) throw new TypeError('Scene container is required.');
@@ -125,13 +127,13 @@ export function createExpeditionScene(container, options = {}) {
     const side = roundBox(.18, .72, .66, C.blue, root, .06); side.position.set(-.64, 1.28, 0);
     const backpack = roundBox(.88, .98, .48, 0xa7aa89, root, .13); backpack.position.set(0, 1.4, -.57);
     const pocket = roundBox(.55, .37, .1, 0xc8c8ad, root, .04); pocket.position.set(0, 1.19, -.85);
-    let rightArm;
+    let rightArm, leftArm;
     [-1, 1].forEach(side => {
       const leg = roundBox(.3, .48, .33, C.ink, root, .09); leg.position.set(side * .34, .49, 0);
       const boot = roundBox(.52, .33, .73, C.cream, root, .11); boot.position.set(side * .36, .19, .13);
       const sole = roundBox(.54, .075, .74, C.ink, root, .025); sole.position.set(side * .36, .055, .13);
       const shoulder = sphere(.19, C.ink, root); shoulder.position.set(side * .8, 1.61, 0);
-      const arm = new THREE.Group(); arm.position.set(side * .81, 1.53, 0); arm.rotation.z = side * .22; root.add(arm); if (side === 1) rightArm = arm;
+      const arm = new THREE.Group(); arm.position.set(side * .81, 1.53, 0); arm.rotation.z = side * .22; root.add(arm); if (side === 1) rightArm = arm; else leftArm = arm;
       const sleeve = roundBox(.31, .53, .35, C.cream, arm, .1); sleeve.position.y = -.18;
       const joint = sphere(.135, C.ink, arm); joint.position.y = -.45;
       const forearm = roundBox(.3, .35, .37, C.cream, arm, .09); forearm.position.set(0, -.62, .06);
@@ -147,16 +149,43 @@ export function createExpeditionScene(container, options = {}) {
     const ear = cylinder(.29, .29, .18, C.blue, head); ear.rotation.z = Math.PI / 2; ear.position.set(.93, 0, 0);
     const earCenter = cylinder(.16, .16, .2, C.ink, head); earCenter.rotation.z = Math.PI / 2; earCenter.position.set(.97, 0, 0);
     const screen = roundBox(1.43, .92, .14, C.ink, head, .2); screen.position.z = .52;
-    const eyes = new THREE.Group(); eyes.position.z = .61; head.add(eyes);
-    [-1, 1].forEach(side => {
-      const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(side * .31 - .12, .02, 0), new THREE.Vector3(side * .31 - .08, .17, .005), new THREE.Vector3(side * .31 + .08, .17, .005), new THREE.Vector3(side * .31 + .12, .02, 0)]);
-      const eye = mesh(new THREE.TubeGeometry(curve, 14, .035, 7, false), C.mint, eyes, { emissive: C.mint, emissiveIntensity: .8 });
-    });
-    const smileCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(-.1, -.17, 0), new THREE.Vector3(0, -.21, .005), new THREE.Vector3(.1, -.17, 0)]);
-    mesh(new THREE.TubeGeometry(smileCurve, 8, .021, 6, false), C.mint, eyes, { emissive: C.mint, emissiveIntensity: .65 });
+    const pixels = document.createElement('canvas');
+    pixels.width = pixels.height = 256;
+    const ctx = pixels.getContext('2d');
+    const ink = new THREE.CanvasTexture(pixels);
+    ink.colorSpace = THREE.SRGBColorSpace;
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(1.37, 1.1),
+      new THREE.MeshBasicMaterial({ map: ink, transparent:true, depthWrite:false, toneMapped:false }));
+    display.position.z = .605;
+    head.add(display);
+    const closedEyes = new Path2D('M26 40h10 M64 40h10');
+    const paths = Object.fromEntries(Object.entries(faces).map(([mood, face]) => [mood, {
+      eyes:new Path2D(face.eyes), mouth:new Path2D(face.mouth),
+      marks:face.marks && new Path2D(face.marks), color:face.color
+    }]));
+    let previousMood, previousBlink;
+    function drawFace(mood, blink=1) {
+      if (previousMood===mood && previousBlink===blink) return;
+      previousMood=mood; previousBlink=blink;
+      const face=paths[mood];
+      ctx.clearRect(0,0,256,256);
+      ctx.save();ctx.scale(2.56,2.56);
+      ctx.strokeStyle=face.color;ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.lineWidth=3;ctx.stroke(face.mouth);
+      if(face.marks){ctx.lineWidth=2.4;ctx.stroke(face.marks);}
+      ctx.lineWidth=6;
+      if(blink<.34){
+        ctx.stroke(closedEyes);
+      }else{
+        ctx.translate(0,40);ctx.scale(1,blink);ctx.translate(0,-40);ctx.stroke(face.eyes);
+      }
+      ctx.restore();
+      ink.needsUpdate=true;
+    }
+    drawFace('curious');
     const aerial = cylinder(.025, .025, .48, C.ink, head, 8); aerial.position.set(.52, .79, 0); aerial.rotation.z = -.2;
     const tip = sphere(.095, C.gold, head); tip.position.set(.57, 1.03, 0);
-    return { root, head, eyes, rightArm };
+    return { root, head, drawFace, rightArm, leftArm, tip };
   }
   function cart(x, z, color, letter) {
     const group = new THREE.Group(); group.position.set(x, .42, z); world.add(group);
@@ -248,7 +277,9 @@ export function createExpeditionScene(container, options = {}) {
   let experiment={speedA:3,speedB:2,distance:12};
   let emitted=false, pointerDown=null;
   let story = { signalRestored: false, awakened: true };
-  let emotion = 'curious', recovery = 0, fogDensity = 0;
+  let emotion = 'curious', emotionEnds = 0, greetingAt = -10, nextBlink = 2.4, recovery = 0, fogDensity = 0;
+  let restingFace = 'curious';
+  container.dataset.emotion = 'curious';
   let delivery = null;
   container.dataset.signalRestored = 'false';
   const pointers=new Map(); let pinchDistance=0;
@@ -278,6 +309,41 @@ export function createExpeditionScene(container, options = {}) {
     container.dataset.positionB=String(Math.min(experiment.speedB*elapsed,experiment.distance));
   }
   function renderOnce() { if(disposed||contextLost)return; updateCamera();renderer.render(scene,camera); }
+  function poseRobot(dt) {
+    const motion=!reducedMotion.matches;
+    const t=ambientTime, greeting=t-greetingAt;
+    const awake=mode==='hero' || story.awakened;
+    if(motion && emotionEnds && t>=emotionEnds){emotionEnds=0;emotion=restingFace;}
+    const mood=awake ? emotion : 'sleepy';
+    if(container.dataset.emotion!==mood)container.dataset.emotion=mood;
+    let blink=1;
+    if(motion && awake && t>=nextBlink){
+      const phase=(t-nextBlink)/.19;
+      if(phase>=1)nextBlink=t+2.6+Math.random()*1.7;
+      else blink=1-.93*Math.sin(Math.PI*phase);
+    }
+    luma.drawFace(mood, Math.round(blink*12)/12);
+    const wave=motion && greeting>=0 && greeting<1.6;
+    const nod=motion && mood==='happy' ? .045*Math.sin(t*5) : 0;
+    const sway=motion && awake ? Math.sin(t*1.6) : 0;
+    const glance=motion && awake ? Math.sin(t*.86)*.1 : 0;
+    const follow=motion ? pointer.x*.36 : 0;
+    const tilt=motion ? -pointer.y*.15 : 0;
+    const yaw=follow+glance+(mood==='thinking'?-.14:0);
+    const pitch=tilt+(mood==='sleepy'?.2:mood==='surprised'?-.1:nod);
+    const roll=mood==='uncertain'?.17:mood==='thinking'?-.13:mood==='happy'?-.08:.025*sway;
+    const ease=motion ? 1-Math.exp(-dt*9) : 1;
+    const toward=(current, goal)=>current+(goal-current)*ease;
+    luma.head.rotation.y=toward(luma.head.rotation.y,yaw);
+    luma.head.rotation.x=toward(luma.head.rotation.x,pitch);
+    luma.head.rotation.z=toward(luma.head.rotation.z,roll);
+    luma.root.rotation.z=toward(luma.root.rotation.z,.016*sway);
+    luma.root.position.y=.28+.013*sway+(wave?.055*(Math.sin(Math.PI*greeting/1.6)**2):0);
+    const arm=.22+(wave?1.95+.19*Math.sin(greeting*15):isField&&mood==='happy'?1.5:mood==='surprised'?.58:mood==='thinking'?.12:0);
+    luma.rightArm.rotation.z=toward(luma.rightArm.rotation.z,arm+.045*sway);
+    luma.leftArm.rotation.x=toward(luma.leftArm.rotation.x,mood==='thinking'?-.82:-.44+.05*sway);
+    luma.tip.scale.setScalar(mood==='surprised'?1.18:1+.05*sway);
+  }
   function animate(now) {
     if(disposed||contextLost){raf=0;return;}
     const visible=inView&&!document.hidden;
@@ -286,16 +352,7 @@ export function createExpeditionScene(container, options = {}) {
     if(visible){
       azimuth+=(desiredAzimuth-azimuth)*.12;polar+=(desiredPolar-polar)*.12;radius+=(desiredRadius-radius)*.12;
       if(!reducedMotion.matches) ambientTime+=dt;
-      const sleepy = !story.awakened;
-      const headY = pointer.x*.4 + (emotion==='thinking' ? -.16 : 0);
-      const headX = -pointer.y*.18 + (sleepy ? .22 : emotion==='happy' && !reducedMotion.matches ? Math.sin(ambientTime*2.5)*.065 : 0);
-      const headZ = emotion==='uncertain' ? .14 : emotion==='thinking' ? -.1 : 0;
-      luma.head.rotation.y+=(headY-luma.head.rotation.y)*.08;
-      luma.head.rotation.x+=(headX-luma.head.rotation.x)*.08;
-      luma.head.rotation.z+=(headZ-luma.head.rotation.z)*.08;
-      luma.root.position.y=.28+(!reducedMotion.matches && story.awakened ? Math.sin(ambientTime*1.2)*.027 : 0);
-      luma.eyes.scale.y=sleepy ? .12 : emotion==='thinking' ? .55 : emotion==='uncertain' ? .72 : !reducedMotion.matches&&Math.sin(ambientTime*1.4)>.996 ? .17 : 1;
-      luma.rightArm.rotation.z=.22+(emotion==='happy'&&story.awakened ? 1.85+(!reducedMotion.matches ? Math.sin(ambientTime*4)*.12 : 0) : 0);
+      poseRobot(dt);
       const desiredRecovery=story.signalRestored ? 1 : 0;
       recovery += (desiredRecovery-recovery)*(reducedMotion.matches ? 1 : .07);
       updateRecoveredVisual(recovery);
@@ -345,14 +402,24 @@ export function createExpeditionScene(container, options = {}) {
   function setStoryState(values = {}) {
     if(typeof values.signalRestored==='boolean')story.signalRestored=values.signalRestored;
     if(typeof values.awakened==='boolean')story.awakened=values.awakened;
+    if(mode==='hero'){
+      const prev=restingFace;
+      restingFace=story.signalRestored?'happy':'curious';
+      if(!emotionEnds && emotion===prev)emotion=restingFace;
+    }
     container.dataset.signalRestored=String(story.signalRestored);
     container.dataset.awakened=String(story.awakened);
     if(reducedMotion.matches){recovery=story.signalRestored?1:0;updateRecoveredVisual(recovery);}
-    renderOnce();
+    poseRobot(0);renderOnce();
   }
-  function setEmotion(value) {
-    emotion=['curious','thinking','happy','uncertain'].includes(value)?value:'curious';
-    container.dataset.emotion=emotion;
+  function setEmotion(value, duration=0) {
+    emotion=Object.hasOwn(faces,value)?value:'curious';
+    emotionEnds=duration && !reducedMotion.matches ? ambientTime+duration : 0;
+    poseRobot(0);
+  }
+  function greet() {
+    greetingAt=ambientTime;
+    setEmotion('happy',2.2);
   }
   function hidePayload() {
     if(payload.parent!==world)world.attach(payload);
@@ -430,7 +497,7 @@ export function createExpeditionScene(container, options = {}) {
     reset(){cancelDelivery();running=false;userPaused=false;elapsed=0;emitted=false;container.dataset.running='false';setCartPositions();renderOnce();},
     setView(view){const presets={perspective:[.48,.92],top:[0,.08],side:[0,1.42]};const preset=presets[view]??presets.perspective;desiredAzimuth=preset[0];desiredPolar=preset[1];},
     setFog(enabled){fogDensity=enabled?(isField?.018:.035):0;scene.fog=enabled?new THREE.FogExp2(0xe9eef4,fogDensity*(1-recovery)):null;renderOnce();},
-    setPointer, setStoryState, setEmotion, deliverBeacon,
+    setPointer, setStoryState, setEmotion, greet, deliverBeacon,
     dispose(){
       if(disposed)return;cancelDelivery();disposed=true;cancelAnimationFrame(raf);resizeObserver.disconnect();intersectionObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);
       canvas.removeEventListener('pointerdown',onPointerDown);canvas.removeEventListener('pointermove',onPointerMove);canvas.removeEventListener('pointerup',onPointerUp);canvas.removeEventListener('pointercancel',onPointerUp);canvas.removeEventListener('pointerleave',onLeave);canvas.removeEventListener('wheel',onWheel);canvas.removeEventListener('webglcontextlost',onContextLost);

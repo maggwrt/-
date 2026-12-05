@@ -1,5 +1,23 @@
 /** Story layer for Zov Zemli. Native dialogs, local journal and opt-in audio. */
 import { stationLore, stationOrder, coreStations } from "./station-lore.js?v=expedition-archive-1";
+import { facePaths } from './luma-face.js?v=luma-1';
+export function portrait(awake = true, expression = 'curious') {
+    return `<svg data-luma-mood="${awake?expression:'sleepy'}" class="lore-portrait ${awake?'is-awake':'is-asleep'}" viewBox="0 0 240 205" aria-hidden="true">
+      <path class="lore-portrait-wire" d="M125 40V19m-33 31-3-11m76 99 16 12v18"/>
+      <circle class="lore-antenna" cx="125" cy="15" r="6"/>
+      <rect class="lore-portrait-shell" x="48" y="40" width="145" height="114" rx="28" transform="rotate(-3 120 100)"/>
+      <rect class="lore-portrait-ear" x="35" y="78" width="17" height="40" rx="8"/>
+      <rect class="lore-portrait-ear" x="190" y="72" width="17" height="40" rx="8"/>
+      <rect class="lore-portrait-screen" x="63" y="57" width="115" height="77" rx="18" transform="rotate(-3 120 95)"/>
+      <svg x="66" y="58" width="109" height="76" viewBox="0 14 100 62" preserveAspectRatio="none">${facePaths(awake?expression:'sleepy')}</svg>
+      <path class="lore-portrait-wire" d="M99 154v12m45-13v12"/>
+      <rect class="lore-portrait-body" x="79" y="165" width="84" height="28" rx="11"/>
+      <circle class="lore-portrait-badge" cx="121" cy="179" r="7"/>
+      <path class="lore-portrait-pencil" d="M31 157l23-7 16 30-23 7z"/>
+    </svg>`;
+  }
+const introMoods=['sleepy','surprised','thinking','curious','happy'];
+
 export function createLore({ state, save, onMission, getHeroScene = () => null, pauseLab = () => {}, announce = () => {} }) {
   if (!state || typeof state !== 'object') throw new TypeError('createLore needs a state object');
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,29 +52,11 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     try { save?.(); }
     catch (_) { announce('Не удалось сохранить дневник в браузере. Не закрывайте страницу до выгрузки атласа.'); }
   }
-  function hero(method, value) {
-    try { getHeroScene()?.[method]?.(value); } catch (_) { /* Story remains available without WebGL. */ }
-  }
   const hasSaved = id => typeof state.drafts?.[id]?.saved?.conclusion === 'string' && state.drafts[id].saved.conclusion.trim().length > 0;
   const coreCount = () => coreStations.filter(hasSaved).length;
   const restored = () => coreCount() === coreStations.length;
   function syncHero() {
-    hero('setStoryState', { awakened: story.introSeen || (hasStartedIntro && introIndex > 0) || stationOrder.some(hasSaved), signalRestored: restored() });
-  }
-  function portrait(awake = true, expression = 'curious') {
-    return `<svg class="lore-portrait ${awake?'is-awake':'is-asleep'}" viewBox="0 0 240 205" aria-hidden="true">
-      <path class="lore-portrait-wire" d="M125 40V19m-33 31-3-11m76 99 16 12v18"/>
-      <circle class="lore-antenna" cx="125" cy="15" r="6"/>
-      <rect class="lore-portrait-shell" x="48" y="40" width="145" height="114" rx="28" transform="rotate(-3 120 100)"/>
-      <rect class="lore-portrait-ear" x="35" y="78" width="17" height="40" rx="8"/>
-      <rect class="lore-portrait-ear" x="190" y="72" width="17" height="40" rx="8"/>
-      <rect class="lore-portrait-screen" x="63" y="57" width="115" height="77" rx="18" transform="rotate(-3 120 95)"/>
-      ${awake ? expression==='happy' ? '<path class="lore-face" d="M88 92q6-14 13 0m35-2q6-14 13 0M108 113q12 11 24-2"/>' : '<path class="lore-face" d="M92 88v8m50-10v8M113 111q8 4 15-1"/>' : '<path class="lore-face lore-sleep-face" d="M85 94h15m35-2h15"/>'}
-      <path class="lore-portrait-wire" d="M99 154v12m45-13v12"/>
-      <rect class="lore-portrait-body" x="79" y="165" width="84" height="28" rx="11"/>
-      <circle class="lore-portrait-badge" cx="121" cy="179" r="7"/>
-      <path class="lore-portrait-pencil" d="M31 157l23-7 16 30-23 7z"/>
-    </svg>`;
+    getHeroScene()?.setStoryState({signalRestored:restored()});
   }
   function closeOtherDialogs(except) {
     for (const dialog of document.querySelectorAll('dialog[open]')) {
@@ -89,7 +89,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     }
     const label = introIndex === 0 ? 'Установить связь →' : introIndex === 4 ? 'К заданиям →' : 'Продолжить →';
     introDialog.innerHTML = `<div class="lore-dialog-top"><span class="lore-eyebrow">${introReplay?'Повтор знакомства':'Первый контакт'} / ${String(introIndex+1).padStart(2,'0')} из 05</span><button type="button" class="lore-close" data-lore-internal="close-intro" aria-label="Закрыть знакомство">×</button></div>
-      <form id="${uid}-intro-form" class="lore-intro-form"><div class="lore-intro-grid"><div class="lore-terminal ${introIndex===0?'is-offline':''}"><div class="lore-terminal-status"><span class="lore-led" aria-hidden="true"></span>${introIndex===0?'ОЖИДАНИЕ СВЯЗИ':'ЛУМА · НА СВЯЗИ'}</div>${portrait(introIndex>0,introIndex===4?'happy':'curious')}<span class="lore-terminal-id">LUMA / FIELD UNIT 01</span></div><div class="lore-intro-copy"><h2 id="${uid}-intro-title" tabindex="-1">${titles[introIndex]}</h2>${content}</div></div>
+      <form id="${uid}-intro-form" class="lore-intro-form"><div class="lore-intro-grid"><div class="lore-terminal ${introIndex===0?'is-offline':''}"><div class="lore-terminal-status"><span class="lore-led" aria-hidden="true"></span>${introIndex===0?'ОЖИДАНИЕ СВЯЗИ':'ЛУМА · НА СВЯЗИ'}</div>${portrait(introIndex>0,introMoods[introIndex])}<span class="lore-terminal-id">LUMA / FIELD UNIT 01</span></div><div class="lore-intro-copy"><h2 id="${uid}-intro-title" tabindex="-1">${titles[introIndex]}</h2>${content}</div></div>
       <div class="lore-progress" aria-label="Шаг знакомства ${introIndex+1} из 5">${titles.map((_,i)=>`<span class="${i===introIndex?'is-current':i<introIndex?'is-done':''}"></span>`).join('')}</div>
       <div class="lore-actions"><button type="button" class="lore-text-button" data-lore-internal="skip">${introReplay?'К заданиям без повтора':'Пропустить знакомство'}</button><div>${introIndex>0?'<button type="button" class="lore-secondary" data-lore-internal="back">← Назад</button>':''}<button type="submit" class="lore-primary">${label}</button></div></div></form>`;
     $(`#${uid}-intro-form`,introDialog).addEventListener('submit',event => {event.preventDefault();nextIntro();});
@@ -108,13 +108,13 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     captureTeam();
     if (introIndex === 4) { finishIntro(); return; }
     introIndex += 1;
-    if (introIndex===1) { hero('setEmotion','curious'); playCue('startup'); }
-    renderIntro(); syncHero();
+    if (introIndex===1) playCue('startup');
+    renderIntro();
   }
   function finishIntro() {
     captureTeam(); story.introSeen = true; persist();
     introDialog.close(); syncHero();
-    hero('setEmotion','happy');
+    getHeroScene()?.greet();
     try { onMission?.(); } catch (_) { announce('Выберите задание в экспедиции.'); }
   }
   function startIntro({replay=false}={}) {
