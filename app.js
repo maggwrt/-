@@ -1,10 +1,11 @@
+import {quests,mountQuest} from './quest.js?v=luma-play-1';
 import {createLore,portrait} from './lore.js?v=dual-mission-1';
 import {motionInfo} from './info-motion.js?v=dual-mission-1';
 import {materialsInfo} from './info-materials.js?v=dual-mission-1';
 import {shadowInfo} from './info-shadow.js?v=dual-mission-1';
 import {forecastGuide} from './forecast.js?v=dual-mission-1';
 import {mountAiReview} from './ai-review.js?v=dual-mission-1';
-import {stationLore,digitalBrief} from './station-lore.js?v=dual-mission-1';
+import {stationLore} from './station-lore.js?v=dual-mission-1';
 import {stationTheory} from './station-theory.js?v=atlas-story-1';
 import {labs as motion} from './lab-motion.js';
 import {labs as materials} from './lab-materials.js';
@@ -89,43 +90,92 @@ function cards(){
   return '<li value="'+i+'"><button class="station active" type="button" data-lab="'+i+'"><span class="station-number">'+pad(i)+'</span><strong>'+escape(labs[i].title)+'</strong><span class="station-place">'+escape(stationLore[i].location)+'</span><span class="station-badges"><span>'+physical+'</span><span>'+digital+'</span></span><span class="status">'+(i===5?'Дополнительно · ':'')+(d.saved&&d.informatics?.summary?'Готово':'Открыть задание')+'</span></button></li>';
  }).join('');
 }
+const comparisonChoices={
+ 1:['Мяч улетит дальше.','Мяч улетит ближе.','Дальность не изменится.'],
+ 2:['Предмет останется на поверхности.','Вода дойдёт до края лодки.','Предмет утонет.'],
+ 3:['На 10 качаний уйдёт меньше времени.','На 10 качаний уйдёт больше времени.','Время не изменится.'],
+ 4:['Тень станет выше.','Тень станет ниже.','Высота тени останется прежней.'],
+ 5:['Сахар во втором стакане растворится быстрее, чем в прошлом опыте.','Сахар во втором стакане растворится медленнее.','Время не изменится.'],
+ 6:['Первым финиширует А.','Первым финиширует Б.','Финишируют одновременно.','Б не доберётся до верха.'],
+ 9:['Кубик будет плавать.','Кубик утонет.'],
+ 10:['По столу шарик прокатится дальше.','По столу шарик прокатится меньше.','Путь по столу не изменится.']
+};
+function forecastChoices(id){
+ const list=draft(id).trials.length?comparisonChoices[id]:quests[id].predict;
+ return list;
+}
+function syncForecastPicks(id){
+ const value=$('#forecast')?.value;
+ document.querySelectorAll('[data-forecast-pick]').forEach(x=>x.setAttribute('aria-pressed',String(forecastChoices(id)[Number(x.dataset.forecastPick)]===value)));
+}
 function updateForecast(id,d){
- const question=$('#forecast-question'), starter=$('#forecast-starter');
+ const question=$('#forecast-question'), starter=$('#forecast-starter'), buttons=$('.forecast-picks');
  const current=Object.fromEntries(labs[id].controls.map(c=>[c.id,valid(c,d.values[c.id])]));
  const guide=forecastGuide(id,current,d.trials.at(-1)?.settings??null);
  if(question.textContent!==guide.question)question.textContent=guide.question;
  if(starter.textContent!==guide.starter)starter.textContent=guide.starter;
+ const mode=d.trials.length?'next':'first';
+ if(buttons.dataset.mode!==mode){
+  buttons.innerHTML=forecastChoices(id).map((text,i)=>'<button type="button" class="button-secondary" aria-pressed="false" data-forecast-pick="'+i+'">'+escape(text)+'</button>').join('');
+  buttons.dataset.mode=mode;
+ }
+ syncForecastPicks(id);
+}
+function applyQuestPreset(id,d,i){
+ const preset=quests[id].settings[i];if(!preset)return;
+ labs[id].controls.forEach((c,j)=>{
+  if(!(c.id in preset))return;
+  const control=$('#research-control-'+j), v=valid(c,preset[c.id]);control.value=v;d.values[c.id]=v;
+  if(c.type!=='select')$('#value-'+j).value=fmt(c,v);
+ });
+ save();updateForecast(id,d);
+ const target=$('#forecast');
+ target.scrollIntoView({block:'center'});
+ target.focus({preventScroll:true});
 }
 function renderInformatics(id,d,{initial=false}={}){
- const mission=informatics[id], section=$('#informatics-view');
- if(!mission||!section)return;
- if(initial)section.innerHTML='<header class="info-heading"><div><p class="eyebrow">02 / ИНФОРМАТИКА</p><h2 id="info-title" tabindex="-1">'+escape(mission.title)+'</h2><p>'+escape(digitalBrief[id])+' '+escape(mission.intro)+'</p></div><div class="info-metadata"><span class="info-chip">'+escape(mission.concept)+'</span><span class="info-chip info-status" id="info-status" role="status"></span></div></header><div class="info-workbench"><div id="info-host"></div><p id="info-saved" class="info-feedback" hidden></p></div>';
+ const mission=informatics[id], q=quests[id], section=$('#informatics-view');
+ if(!mission||!q||!section)return;
+ if(initial)section.innerHTML='<header class="info-heading"><div><p class="eyebrow">02 / ИНФОРМАТИКА</p><h2 id="info-title" tabindex="-1">'+escape(q.name)+'</h2><p>'+escape(q.goal)+'</p></div><div class="info-metadata"><span class="info-chip info-status" id="info-status" role="status"></span></div></header><div class="info-workbench"><div id="quest-host"></div><p id="info-saved" class="info-feedback" hidden></p><details class="quest-more"><summary>Уровень 2 · задача посложнее</summary><p><strong>'+escape(mission.concept)+'</strong>. '+escape(mission.intro)+'</p><div id="info-host"></div></details></div>';
  const updateStatus=()=>{
   const chip=$('#info-status'), note=$('#info-saved'), record=d.informatics;
-  chip.textContent=record?.summary?'✓ Миссия сохранена':'В работе';
+  chip.textContent=record?.summary?'✓ Миссия сохранена':'Можно пробовать';
   chip.classList.toggle('is-saved',Boolean(record?.summary));
   note.hidden=!record?.summary;
   note.textContent=record?.summary?'В атласе: '+record.summary:'';
  };
  updateStatus();
- const host=document.createElement('div');host.id='info-host';
- $('#info-host').replaceWith(host);
- mission.mount(host,{
-  trials:d.trials.slice(),compute:values=>labs[id].compute(values),prior:d.informatics??null,
-  complete(record){
-   if(active!==id||!host.isConnected||typeof record?.summary!=='string'||!record.summary.trim())return false;
-   d.informatics={title:mission.title,concept:mission.concept,summary:record.summary.trim(),artifact:record.artifact??null};
-   const ok=save();updateStatus();lore?.sync();
-   toast(ok?'Цифровая миссия сохранена в атласе.':'Миссия сохранена до закрытия страницы. Выгрузите атлас.');
-   return ok;
-  }
- });
+ const makeHost=(name)=>{
+  const host=document.createElement('div');host.id=name;$('#'+name).replaceWith(host);return host;
+ };
+ const host=makeHost('info-host'), quest=makeHost('quest-host');
+ function complete(owner,record){
+  if(active!==id||!owner.isConnected||typeof record?.summary!=='string'||!record.summary.trim())return false;
+  const old=d.informatics, guided=owner===quest;
+  const newRecord={title:guided?q.name:mission.title,concept:mission.concept,summary:record.summary.trim(),artifact:record.artifact??null};
+  // Keep the longer work if the team later tries the guided game.
+  if(guided&&old?.summary&&old.artifact?.mode!=='guided')d.informatics={...old,guided:newRecord};
+  else d.informatics={...newRecord,...(!guided&&old?.artifact?.mode==='guided'?{guided:old}:!guided&&old?.guided?{guided:old.guided}:{})};
+  const ok=save();updateStatus();lore?.sync();
+  toast(ok?'Цифровая миссия сохранена в атласе.':'Миссия сохранена до закрытия страницы. Выгрузите атлас.');
+  return ok;
+ }
+ const ctx={trials:d.trials.slice(),compute:values=>labs[id].compute(values),prior:d.informatics??null};
+ mountQuest(quest,id,{...ctx,complete:record=>complete(quest,record),preset:i=>applyQuestPreset(id,d,i)});
+ let mounted=false;
+ const details=$('.quest-more');
+ function mountMore(){
+  if(!details.open||mounted)return;mounted=true;
+  mission.mount(host,{...ctx,complete:record=>complete(host,record)});
+ }
+ details.ontoggle=mountMore;mountMore();
 }
 function home(route=false,focus=false,update=true){clearLab();if(panel.open)panel.close();active=null;$('#mission-view').hidden=true;$('#home-view').hidden=false;document.title='Зов Земли — исследуем вместе с ЛУМОЙ';if(update)history.pushState(null,'',route?'#route':'#home');cards();if(route){$('#route').scrollIntoView();if(focus)$('#route-title').focus({preventScroll:true});}else if(focus)scrollTo(0,0);}
 function station(id,update=true){clearLab();if(!ids.includes(id))return home(true);if(panel.open)panel.close();active=id;if(update)history.pushState(null,'','#station-'+id);$('#home-view').hidden=true;$('#mission-view').hidden=false;
- const l=labs[id],d=draft(id),story=stationLore[id],theory=stationTheory[id];document.title='Задание '+pad(id)+' · '+l.title+' — Зов Земли';$('#mission-number').textContent='Задание '+pad(id)+' · Командная работа'+(id===5?' · Дополнительно':'');$('#mission-place').textContent=story.location;$('#mission-page-title').textContent=l.title;$('#mission-prompt').textContent=l.prompt;
- $('#station-context').innerHTML='<section class="station-brief" aria-labelledby="brief-heading"><div class="brief-signal" aria-hidden="true">◉</div><div><p class="eyebrow">ЛУМА · ПОЛЕВОЕ СООБЩЕНИЕ '+pad(id)+'</p><h2 id="brief-heading">Зачем экспедиции этот опыт?</h2><p>'+escape(story.brief)+'</p><p class="brief-mission"><strong>Задача команды:</strong> '+escape(story.mission)+'</p></div></section><section class="station-theory" aria-labelledby="theory-heading"><p class="eyebrow">ПЕРЕД ОПЫТОМ</p><h2 id="theory-heading">'+escape(theory.term)+'</h2><p>'+escape(theory.text)+'</p><p class="theory-check"><strong>Как проверить:</strong> '+escape(theory.check)+'</p></section>';
- $('#station-workspace').innerHTML='<section class="stage-panel"><p class="eyebrow">01 / ФИЗИКА · ВИРТУАЛЬНЫЙ ОПЫТ</p><h2 id="physics-title" tabindex="-1">Условия и прогноз</h2><p class="note">'+escape(l.guidance)+'</p><form id="experiment-form"><div class="research-fields">'+l.controls.map((c,i)=>control(c,i,valid(c,d.values[c.id]))).join('')+'<div class="forecast-card"><label class="field" for="forecast"><strong>Прогноз команды</strong><span id="forecast-question"></span></label><p class="forecast-starter">Можно начать так: <span id="forecast-starter"></span></p><textarea id="forecast" maxlength="500" rows="2" required aria-describedby="forecast-question forecast-starter" placeholder="Напишите свою догадку">'+escape(d.forecast)+'</textarea></div></div><button class="button-primary" type="submit">Провести опыт →</button></form><div class="station-luma"><div id="brief-luma" class="brief-luma" aria-hidden="true"></div><p id="brief-luma-reply" class="brief-luma-reply"></p></div><section id="model-result" aria-live="polite"></section></section><section class="stage-panel"><p class="eyebrow">РАБОТА С ДАННЫМИ</p><h2>Журнал опытов</h2><p>'+escape(dataQuestions[id])+'</p><div id="research-journal"></div><form id="conclusion-form"><div class="research-fields"><label class="field">Вывод команды<textarea id="conclusion" maxlength="1600" rows="4" required placeholder="Что подтвердилось или изменилось? На какие данные вы опираетесь?">'+escape(d.conclusion)+'</textarea></label></div><button class="button-primary" type="submit">Сохранить в атлас</button><p class="small" id="conclusion-status" role="status"></p></form><button type="button" class="text-link station-next" data-jump="info-title">К цифровой миссии ↓</button><aside class="station-recovered" id="station-recovered" hidden><p class="eyebrow">ЛУМА · ЗАПИСЬ ВОССТАНОВЛЕНА</p><p id="recovered-text"></p><button class="text-link" type="button" data-lore-action="diary" data-lore-station="'+id+'">Открыть запись в дневнике →</button></aside></section>';
+ const l=labs[id],d=draft(id),story=stationLore[id],theory=stationTheory[id];document.title='Задание '+pad(id)+' · '+l.title+' — Зов Земли';$('#mission-number').textContent='Задание '+pad(id)+' · Командная работа'+(id===5?' · Дополнительно':'');$('#mission-place').textContent=story.location;$('#mission-page-title').textContent=l.title;$('#mission-prompt').textContent=quests[id].goal;
+ const q=quests[id];
+ $('#station-context').innerHTML='<section class="quest-start" aria-labelledby="brief-heading"><div class="quest-signal">'+portrait(true,'curious')+'</div><div><p class="eyebrow">ЛУМА · ЗАДАНИЕ '+pad(id)+'</p><h2 id="brief-heading">Начни отсюда</h2><p>'+escape(q.first)+'</p><div class="quest-presets">'+q.pick.map((text,i)=>'<button type="button" class="button-secondary" data-quest-preset="'+i+'">'+escape(text)+'</button>').join('')+'</div><p class="small">'+escape(q.hint)+' Кнопка выставит условия. Если хочешь, можешь задать свои.</p></div></section><details class="quest-explain"><summary>Почему так? Коротко о физике</summary><h2>'+escape(theory.term)+'</h2><p>'+escape(theory.text)+'</p><p><strong>Как проверить:</strong> '+escape(theory.check)+'</p><p>'+escape(l.guidance)+'</p></details>';
+ $('#station-workspace').innerHTML='<section class="stage-panel"><p class="eyebrow">01 / ФИЗИКА · ВИРТУАЛЬНЫЙ ОПЫТ</p><h2 id="physics-title" tabindex="-1">Что произойдёт?</h2><form id="experiment-form"><div class="research-fields">'+l.controls.map((c,i)=>control(c,i,valid(c,d.values[c.id]))).join('')+'<div class="forecast-card"><label class="field" for="forecast"><strong>Прогноз команды</strong><span id="forecast-question"></span></label><div class="forecast-picks"></div><p class="forecast-starter">Выбери вариант или напиши свой. <span id="forecast-starter"></span></p><textarea id="forecast" maxlength="500" rows="2" required aria-describedby="forecast-question forecast-starter" placeholder="Напишите свою догадку">'+escape(d.forecast)+'</textarea></div></div><button class="button-primary" type="submit">Провести опыт →</button></form><div class="station-luma"><div id="brief-luma" class="brief-luma" aria-hidden="true"></div><p id="brief-luma-reply" class="brief-luma-reply"></p></div><section id="model-result" aria-live="polite"></section></section><section class="stage-panel"><p class="eyebrow">РАБОТА С ДАННЫМИ</p><h2>Журнал опытов</h2><p>'+escape(dataQuestions[id])+'</p><div id="research-journal"></div><form id="conclusion-form"><div class="research-fields"><label class="field">Вывод команды<textarea id="conclusion" maxlength="1600" rows="4" required placeholder="Что подтвердилось или изменилось? На какие данные вы опираетесь?">'+escape(d.conclusion)+'</textarea></label></div><button class="button-primary" type="submit">Сохранить в атлас</button><p class="small" id="conclusion-status" role="status"></p></form><button type="button" class="text-link station-next" data-jump="info-title">К цифровой миссии ↓</button><aside class="station-recovered" id="station-recovered" hidden><p class="eyebrow">ЛУМА · ЗАПИСЬ ВОССТАНОВЛЕНА</p><p id="recovered-text"></p><button class="text-link" type="button" data-lore-action="diary" data-lore-station="'+id+'">Открыть запись в дневнике →</button></aside></section>';
  if(d.trials.length){const t=d.trials.at(-1);result(t,t.settings?l.compute(t.settings).scene:null);}journal(d);showRecovered(id,d);updateForecast(id,d);renderInformatics(id,d,{initial:true});stationReaction(d.saved?'happy':d.trials.length>1?'uncertain':d.trials.length?'surprised':d.forecast?'thinking':'curious');
  scrollTo(0,0);$('#mission-page-title').focus({preventScroll:true});
 }
@@ -219,13 +269,17 @@ async function heroStart(){
 document.addEventListener('click',ev=>{const target=ev.target.closest('button,a');if(!target)return;
  if(target.matches('[data-menu-toggle]')){const h=$('#site-header'),v=h.classList.toggle('is-menu-open');h.dataset.menuOpen=String(v);target.setAttribute('aria-expanded',String(v));return;}
  if(target.closest('#site-nav'))closeMenu();
+ if(target.dataset.questPreset!==undefined&&active!==null){applyQuestPreset(active,draft(active),Number(target.dataset.questPreset));return;}
+ if(target.dataset.forecastPick!==undefined&&active!==null){
+  const el=$('#forecast');el.value=forecastChoices(active)[Number(target.dataset.forecastPick)]??'';el.dispatchEvent(new Event('input',{bubbles:true}));return;
+ }
  if(target.dataset.jump){const dest=document.getElementById(target.dataset.jump);dest?.scrollIntoView();dest?.focus({preventScroll:true});return;}
  if(target.dataset.lab){closeMenu();station(Number(target.dataset.lab));}
  else if(target.dataset.action){ev.preventDefault();closeMenu();home(target.dataset.action==='route',true);}
  else if(target.dataset.open)panels[target.dataset.open]?.();
  else if(target.hasAttribute('data-export'))download();});
 document.addEventListener('input',ev=>{if(active===null)return;const e=ev.target,d=draft(active);
- if(e.id==='forecast'||e.id==='conclusion'){e.setCustomValidity('');d[e.id]=e.value;save();if(e.id==='forecast'&&e.value.trim())stationReaction('thinking');}
+ if(e.id==='forecast'||e.id==='conclusion'){e.setCustomValidity('');d[e.id]=e.value;save();if(e.id==='forecast'){syncForecastPicks(active);if(e.value.trim())stationReaction('thinking');}}
  else if(e.dataset.control){const c=labs[active].controls.find(x=>x.id===e.dataset.control);if(!c)return;d.values[c.id]=valid(c,e.value);const o=e.dataset.out&&document.getElementById(e.dataset.out);if(o)o.value=fmt(c,d.values[c.id]);save();updateForecast(active,d);stationReaction('thinking');}});
 document.addEventListener('submit',ev=>{const id=ev.target.id;if(!['team-form','experiment-form','conclusion-form'].includes(id))return;ev.preventDefault();
  if(id==='team-form'){state.team=$('#team-name').value.trim().slice(0,50);const ok=save();panel.close();toast(ok?'Название команды сохранено.':'Название доступно только до закрытия страницы.');return;}
