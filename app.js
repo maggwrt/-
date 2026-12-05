@@ -1,6 +1,6 @@
 import {quests,mountQuest} from './quest.js?v=luma-play-1';
 import {createLore,portrait} from './lore.js?v=dual-mission-1';
-import {motionInfo} from './info-motion.js?v=dual-mission-1';
+import {motionInfo} from './info-motion.js?v=record-help-1';
 import {materialsInfo} from './info-materials.js?v=dual-mission-1';
 import {shadowInfo} from './info-shadow.js?v=dual-mission-1';
 import {forecastGuide} from './forecast.js?v=dual-mission-1';

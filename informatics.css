@@ -113,3 +113,9 @@
 .quest-arm:after {position:absolute;content:'';bottom:-6px;left:-9px;width:21px;height:21px;border-radius:50%;background:#c97237;box-shadow:0 1px 3px #803f2477}
 @media (prefers-reduced-motion:no-preference){.quest-arm {transition:transform .34s cubic-bezier(.33,.04,.32,1)}}
 .quest-raster-label {display:block;margin:0 0 .28rem;font-size:.81rem;color:#355347}
+.record-goal {padding:.72rem .8rem;margin-top:.7rem;border-radius:.65rem;background:#dceee2;color:#23483d}
+.record-goal p {margin:.3rem 0 0}
+.record-goal + .info-grid {align-items:start}
+.record-demo {margin:.65rem 0 0;padding:.65rem;background:#fff3d4;border-radius:.65rem;color:#473a2b}
+.record-trace {padding:.65rem .65rem .65rem 2rem;border-radius:.65rem;background:#edf7ef;color:#224337}
+.record-trace li {margin:.22rem 0}

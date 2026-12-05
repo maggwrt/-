@@ -115,10 +115,10 @@ function chart(points) {
 }
 
 const ballBlocks = {
-  source: 'Взять опыты с одной начальной скоростью.',
-  start: 'До просмотра записать первую дальность как самую большую.',
-  update: 'Просмотреть остальные строки. Если дальность больше, обновить максимум.',
-  finish: 'Вывести углы, у которых дальность равна найденному максимуму.'
+  source: 'Открыть броски с одной скоростью.',
+  start: 'Взять дальность первого броска за рекорд.',
+  update: 'Сравнить с остальными. Если бросок дальше, обновить рекорд.',
+  finish: 'Показать угол броска, который дал рекорд.'
 };
 function mountBall(host, ctx) {
   const groups = new Map();
@@ -131,61 +131,80 @@ function mountBall(host, ctx) {
   });
   const comparable = [...groups].filter(([,rows]) => new Set(rows.map(r => r.angle)).size >= 2);
   if (!comparable.length) {
-    missing(host, 'Пока нет сравнимых данных. Выполните в лаборатории два броска с одинаковой начальной скоростью и разными углами.');
+    missing(host,'Нужны два броска. Оставь одну скорость, а угол измени: например, выбери стартовые настройки «Угол 25°» и «Угол 45°» и запусти оба опыта.');
     return;
   }
   const prior = rehydrate(ctx.prior,1);
   let speed = comparable.some(([value]) => value === prior?.speed) ? prior.speed : comparable.at(-1)[0];
   const order = Array.isArray(prior?.order) && prior.order.length === 4 && new Set(prior.order).size === 4 && prior.order.every(k=>Object.hasOwn(ballBlocks,k))
-    ? [...prior.order] : ['update','source','finish','start'];
-  const source = select('Какую серию обработать?', comparable.map(([v]) => [String(v), pretty(v,'м/с')]), String(speed));
-  const sourceData = el('div');
-  const options = select('А если два угла дали одинаковый максимум?', [['first','Вывести только первый угол.'],['all','Вывести все углы с этой дальностью.'],['last','Вывести только последний угол.']], prior?.tie || '');
-  const feedback = status();
-  const list = el('ol', '', 'info-data trial-list');
-  const drawRows = () => {
-    const rows = groups.get(speed);
-    sourceData.replaceChildren(table(['Опыт','Скорость','Угол','Дальность'], rows.map(r => [r.i,pretty(r.speed,'м/с'),pretty(r.angle,'°'),pretty(r.distance,'м')]), 'Серия из вашего журнала'));
+    ? [...prior.order] : ['source','start','finish','update'];
+  const source = select('Броски при скорости',comparable.map(([v])=>[String(v),pretty(v,'м/с')]),String(speed));
+  const sourceData=el('div'), demo=el('p','','record-demo'), trace=el('ol','','record-trace');
+  demo.id='record-demo';trace.hidden=true;
+  const options=select('Два разных угла дали рекорд. Какой ответ показать?', [
+    ['first','Только первый угол.'],['all','Оба угла.'],['last','Только последний угол.']
+  ],prior?.tie||'');
+  const feedback=status(), list=el('ol','','trial-list record-blocks');
+  const current=()=>groups.get(speed);
+  const drawRows=()=>{
+    const rows=current();
+    sourceData.replaceChildren(table(['Опыт','Скорость','Угол','Дальность'],rows.map(r=>[r.i,pretty(r.speed,'м/с'),pretty(r.angle,'°'),pretty(r.distance,'м')]),'Ваши броски'));
+    const [a,b]=rows;
+    const change=b.distance>a.distance?'рекорд обновится':b.distance===a.distance?'дальность та же, рекорд повторился':'рекорд пока останется прежним';
+    demo.textContent='Как это работает: сначала запоминаем '+pretty(a.distance,'м')+'. Сравниваем с '+pretty(b.distance,'м')+': '+change+'. Ответ показываем только после всех сравнений.';
   };
-  const render = (focus) => {
-    const lines = order.map((k, i) => {
-      const up = button('↑', () => rearrange(i,-1)); up.disabled=i===0; up.setAttribute('aria-label','Переместить блок '+(i+1)+' вверх'); up.dataset.move=k+'up';
-      const down = button('↓', () => rearrange(i,1)); down.disabled=i===order.length-1; down.setAttribute('aria-label','Переместить блок '+(i+1)+' вниз'); down.dataset.move=k+'down';
-      return add(el('li'), el('span', ballBlocks[k]), up, down);
-    });
-    list.replaceChildren(...lines);
-    if(focus) {
-      const next = [...list.querySelectorAll('button')].find(item => item.dataset.move === focus && !item.disabled) ||
-        [...list.querySelectorAll('button')].find(item => item.dataset.move?.startsWith(focus.replace(/(?:up|down)$/, '')) && !item.disabled);
-      next?.focus();
+  const clear=()=>{feedback.textContent='';trace.replaceChildren();trace.hidden=true;};
+  const render=focus=>{
+    list.replaceChildren(...order.map((k,i)=>{
+      const up=button('↑ Выше',()=>rearrange(i,-1));up.disabled=i===0;up.setAttribute('aria-label','Переместить блок '+(i+1)+' вверх');up.dataset.move=k+'up';
+      const down=button('↓ Ниже',()=>rearrange(i,1));down.disabled=i===order.length-1;down.setAttribute('aria-label','Переместить блок '+(i+1)+' вниз');down.dataset.move=k+'down';
+      return add(el('li'),el('span',ballBlocks[k]),up,down);
+    }));
+    if(focus){
+      const buttons=[...list.querySelectorAll('button')];
+      (buttons.find(b=>b.dataset.move===focus&&!b.disabled)||buttons.find(b=>b.dataset.move?.startsWith(focus.replace(/(?:up|down)$/,''))&&!b.disabled))?.focus();
     }
   };
-  const rearrange = (i, diff) => {
-    const k=order[i]; [order[i],order[i+diff]]=[order[i+diff],order[i]];
-    render(k+(diff<0?'up':'down'));
-    feedback.textContent='';
-  };
-  source.input.addEventListener('change', () => { if (!source.input.value) { source.input.value=String(speed); return; } speed=Number(source.input.value); drawRows(); feedback.textContent=''; });
-  options.input.addEventListener('change', () => { feedback.textContent=''; });
-  const run = button('Запустить алгоритм', () => {
-    if (order.join(',') !== 'source,start,update,finish') {
-      message(feedback,'Порядок не сработал. Прежде чем просматривать остальные строки, выберите серию и возьмите первую строку за точку отсчёта.');
-      return;
+  function rearrange(i,d){
+    const k=order[i];[order[i],order[i+d]]=[order[i+d],order[i]];render(k+(d<0?'up':'down'));clear();
+  }
+  source.input.addEventListener('change',()=>{
+    if(!source.input.value){source.input.value=String(speed);return;}
+    speed=Number(source.input.value);drawRows();clear();
+  });
+  options.input.addEventListener('change',clear);
+  const run=button('Запустить алгоритм',()=>{
+    clear();
+    const wrong=order.findIndex((value,i)=>value!==['source','start','update','finish'][i]);
+    if(wrong!==-1){
+      const hints=[
+        'На шаге 1 табло ещё не знает, какие броски взять. Начни с команды «Открыть броски».',
+        'На шаге 2 табло ещё не запомнило ни одной дальности. Сначала возьми рекорд из первой строки.',
+        'На шаге 3 табло пытается показать ответ слишком рано. Перемести «Сравнить с остальными» выше команды «Показать угол».',
+        'Показывай угол последней командой.'
+      ];
+      message(feedback,hints[wrong]);return;
     }
-    if (options.input.value !== 'all') {
-      message(feedback,'Проверьте правило для равных результатов: если поменять строки местами, ответ не должен зависеть от их порядка.');
-      return;
+    if(options.input.value!=='all'){
+      message(feedback,'Порядок верный! Осталось настроить случай ничьей: если оба броска одинаково дальние, ни один из двух углов не должен пропасть.');return;
     }
-    const rows=groups.get(speed);
-    let best=rows[0].distance;
-    for (const row of rows.slice(1)) if(row.distance>best) best=row.distance;
+    const rows=current(), first=rows[0];let best=first.distance;
+    const log=['Опыт №'+first.i+': записали '+pretty(best,'м')+' как первый рекорд.'];
+    for(const row of rows.slice(1)){
+      const previous=best;best=Math.max(best,row.distance);
+      log.push('Опыт №'+row.i+': '+pretty(row.distance,'м')+(row.distance>previous?' → новый рекорд.':row.distance===previous?' → та же дальность.':' → рекорд остаётся '+pretty(best,'м')+'.'));
+    }
     const angles=[...new Set(rows.filter(r=>r.distance===best).map(r=>r.angle))].sort((a,b)=>a-b);
-    const summary='Для скорости '+pretty(speed,'м/с')+' максимум в журнале — '+pretty(best,'м')+'; углы: '+angles.map(v=>pretty(v,'°')).join(', ')+'. Равные максимумы не потерялись.';
+    const angleText=angles.map(v=>pretty(v,'°')).join(', ');
+    trace.replaceChildren(...log.map(line=>el('li',line)),el('li','Табло показывает '+angleText+'.'));trace.hidden=false;
+    const summary='При '+pretty(speed,'м/с')+' рекорд '+pretty(best,'м')+'; '+(angles.length>1?'углы ':'угол ')+angleText+'.';
     message(feedback,summary,true);
     ctx.complete({summary,artifact:{task:1,speed,best,angles,order:[...order],tie:'all',testedTrials:rows.map(r=>r.i)}});
   });
-  drawRows(); render();
-  host.append(grid(tile(source.field,sourceData),tile(p('Расположите блоки стрелками так, чтобы программа нашла максимум в любой сравнимой серии.'),list,options.field,run,feedback)));
+  drawRows();render();
+  const heading=el('div','','record-goal');
+  heading.append(el('strong','Почини табло: оно показывает ответ раньше, чем проверит все броски.'),p('Стрелки «Выше» и «Ниже» меняют порядок команд. Поставь сравнение перед показом угла, реши, что делать при ничьей, и нажми «Запустить алгоритм».'));
+  host.append(heading,grid(tile(source.field,sourceData,demo),tile(list,options.field,run,feedback,trace)));
 }
 
 function mountCounter(host, ctx) {
@@ -386,7 +405,7 @@ function mountChart(host,ctx) {
 }
 
 export const motionInfo = {
-  1: {title:'Программа ищет самый дальний бросок',concept:'Алгоритм поиска максимума',intro:'Пусть программа обработает ваш журнал и не потеряет углы с равными результатами.',mount:mountBall},
+  1: {title:'Программа ищет самый дальний бросок',concept:'Алгоритм поиска максимума',intro:'Программа должна найти самый дальний бросок, даже если его нет в первой строке.',mount:mountBall},
   3: {title:'Отладка счётчика колебаний',concept:'События, повторение и проверка программы',intro:'Программа не должна считать полколебания за целое. Найдите ошибку и проверьте исправление.',mount:mountCounter},
   6: {title:'Диспетчер двух маршрутов',concept:'Условие и запасная ветка алгоритма',intro:'Составьте правило выбора маршрута, которое не сломается, если один из участников не финиширует.',mount:mountRoute},
   10:{title:'От таблицы к графику',concept:'Представление экспериментальных данных',intro:'Постройте график по своему журналу и проверьте, как путь по столу связан с высотой желоба.',mount:mountChart},
