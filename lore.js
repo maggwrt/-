@@ -1,15 +1,6 @@
 /** Story layer for Zov Zemli. Native dialogs, local journal and opt-in audio. */
 export function createLore({ state, save, onMission, getHeroScene = () => null, pauseLab = () => {}, announce = () => {} }) {
   if (!state || typeof state !== 'object') throw new TypeError('createLore needs a state object');
-  const ids = ['accepted', 'cipher', 'firstTrial', 'alternative', 'verified', 'completed'];
-  const messages = {
-    accepted: ['Команда вышла на связь', 'У нас появился общий вопрос: как доставить маяк к станции?'],
-    cipher: ['Сигнал прочитан', 'Команда восстановила сообщение по правилу замены букв.'],
-    firstTrial: ['Первое наблюдение', 'В журнале появились результаты завершённого опыта.'],
-    alternative: ['Проверена другая возможность', 'Изменённые настройки дали другой результат. Одного опыта было недостаточно.'],
-    verified: ['Запись архива исправлена', 'Команда сопоставила объяснение с наблюдениями и восстановила алгоритм исследования.'],
-    completed: ['Маяк доставлен', 'Первая станция снова на связи. Объяснение команды сохранено в атласе.'],
-  };
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const short = (value, limit = 600) => typeof value === 'string' ? value.slice(0, limit) : '';
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -17,10 +8,6 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   state.story = story;
   story.introSeen = story.introSeen === true;
   story.sound = story.sound === true;
-  story.deliveryPending = story.deliveryPending === true;
-  story.milestones = Array.isArray(story.milestones) ? [...new Set(story.milestones.filter(id => ids.includes(id)))] : [];
-  story.journal = Array.isArray(story.journal) ? story.journal.filter(entry => record(entry) && ids.includes(entry.id)).map(entry => ({id:entry.id, at:short(entry.at,50), note:short(entry.note)})).slice(-24) : [];
-
   let disposed = false;
   let introIndex = 0;
   let hasStartedIntro = false;
@@ -46,12 +33,11 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     try { save?.(); }
     catch (_) { announce('Не удалось сохранить дневник в браузере. Не закрывайте страницу до выгрузки атласа.'); }
   }
-  function restored() { return Boolean(state.mission?.record && !story.deliveryPending); }
   function hero(method, value) {
     try { getHeroScene()?.[method]?.(value); } catch (_) { /* Story remains available without WebGL. */ }
   }
   function syncHero() {
-    hero('setStoryState', { awakened: story.introSeen || Number(state.mission?.unlocked)>0 || Boolean(state.mission?.record) || (hasStartedIntro && introIndex > 0), signalRestored: restored() });
+    hero('setStoryState', { awakened: story.introSeen || (hasStartedIntro && introIndex > 0), signalRestored: false });
   }
   function portrait(awake = true, expression = 'curious') {
     return `<svg class="lore-portrait ${awake?'is-awake':'is-asleep'}" viewBox="0 0 240 205" aria-hidden="true">
@@ -87,21 +73,21 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     const titles = ['Полевой терминал. Канал 01.', 'Сигнал?.. Вы меня видите?', 'Экспедиция ещё не закончена.', 'Как мне звать вашу команду?', 'Хорошо, что теперь я не один.'];
     let content = '';
     if (introIndex === 0) {
-      content = '<p class="lore-terminal-line"><span aria-hidden="true">●</span> Станция молчит · архив недоступен</p><p>На краю Туманного поля сохранился старый терминал экспедиции «Зов Земли». На экране появился слабый сигнал.</p><p>Кажется, кто-то пытается с вами связаться.</p>';
+      content = '<p class="lore-terminal-line"><span aria-hidden="true">●</span> Станция молчит · архив недоступен</p><p>В полевом лагере ожил терминал экспедиции «Зов Земли». На экране появился слабый сигнал.</p><p>Кажется, кто-то пытается с вами связаться.</p>';
     } else if (introIndex === 1) {
       content = '<p class="lore-voice">«Подождите. Вы меня видите? Я ЛУМА — исследовательский робот. Кажется, связь наконец появилась».</p><p>«Я вернулся, чтобы закончить экспедицию. Но после сбоя мои наблюдения смешались с предположениями. Я больше не уверен, каким записям можно доверять».</p>';
     } else if (introIndex === 2) {
-      content = '<p>«Пять исследовательских станций замолчали. Природа работает как прежде — повреждены наши приборы, программы и записи».</p><div class="lore-station-dots" aria-label="Пять станций исследовательской сети"><span class="is-first">01</span><i></i><span>02</span><i></i><span>03</span><i></i><span>04</span><i></i><span>05</span></div><p>«Помогите восстановить сигналы и собрать атлас для следующей команды. В нём должны остаться не только ответы, но и способы их проверить».</p>';
+      content = '<p>«В наших записях смешались наблюдения и догадки. Разберёмся в этом с помощью опытов по физике и работы с данными».</p><p>«Соберём атлас, в котором останутся не только ответы, но и способы их проверить».</p>';
     } else if (introIndex === 3) {
       content = `<p>«Мне понадобится команда, которая умеет задавать вопросы, пробовать и договариваться. Как записать вас в журнал?»</p><label class="lore-field" for="${uid}-team">Название команды <span>· можно придумать позже</span><input id="${uid}-team" name="team" maxlength="50" autocomplete="off" value="${esc(draftTeam)}" placeholder="Например, Искатели сигналов"></label><p class="lore-small">Придумайте общее название без фамилий и других личных данных. Оно сохранится только в этом браузере.</p>`;
     } else {
-      content = `<p class="lore-registration"><span class="lore-led" aria-hidden="true"></span> Команда «${esc(short(state.team,50) || 'Исследователи')}» зарегистрирована.</p><p class="lore-voice">«Хорошо, что теперь я не один. Начнём с Туманного поля: там ещё можно перехватить сообщение станции».</p><div class="lore-plan"><span>Расшифровать сигнал</span><span aria-hidden="true">→</span><span>Проверить в опыте</span><span aria-hidden="true">→</span><span>Сохранить открытие</span></div>`;
+      content = `<p class="lore-registration"><span class="lore-led" aria-hidden="true"></span> Команда «${esc(short(state.team,50) || 'Исследователи')}» зарегистрирована.</p><p class="lore-voice">«Хорошо, что теперь я не один. Выберите задание, сделайте прогноз и сравните его с результатом опыта».</p><div class="lore-plan"><span>Сделать прогноз</span><span aria-hidden="true">→</span><span>Проверить в опыте</span><span aria-hidden="true">→</span><span>Сохранить открытие</span></div>`;
     }
-    const label = introIndex === 0 ? 'Установить связь →' : introIndex === 4 ? 'Отправиться в Туманное поле →' : 'Продолжить →';
+    const label = introIndex === 0 ? 'Установить связь →' : introIndex === 4 ? 'К заданиям →' : 'Продолжить →';
     introDialog.innerHTML = `<div class="lore-dialog-top"><span class="lore-eyebrow">${introReplay?'Повтор знакомства':'Первый контакт'} / ${String(introIndex+1).padStart(2,'0')} из 05</span><button type="button" class="lore-close" data-lore-internal="close-intro" aria-label="Закрыть знакомство">×</button></div>
       <form id="${uid}-intro-form" class="lore-intro-form"><div class="lore-intro-grid"><div class="lore-terminal ${introIndex===0?'is-offline':''}"><div class="lore-terminal-status"><span class="lore-led" aria-hidden="true"></span>${introIndex===0?'ОЖИДАНИЕ СВЯЗИ':'ЛУМА · НА СВЯЗИ'}</div>${portrait(introIndex>0,introIndex===4?'happy':'curious')}<span class="lore-terminal-id">LUMA / FIELD UNIT 01</span></div><div class="lore-intro-copy"><h2 id="${uid}-intro-title" tabindex="-1">${titles[introIndex]}</h2>${content}</div></div>
       <div class="lore-progress" aria-label="Шаг знакомства ${introIndex+1} из 5">${titles.map((_,i)=>`<span class="${i===introIndex?'is-current':i<introIndex?'is-done':''}"></span>`).join('')}</div>
-      <div class="lore-actions"><button type="button" class="lore-text-button" data-lore-internal="skip">${introReplay?'К миссии без повтора':'Пропустить знакомство'}</button><div>${introIndex>0?'<button type="button" class="lore-secondary" data-lore-internal="back">← Назад</button>':''}<button type="submit" class="lore-primary">${label}</button></div></div></form>`;
+      <div class="lore-actions"><button type="button" class="lore-text-button" data-lore-internal="skip">${introReplay?'К заданиям без повтора':'Пропустить знакомство'}</button><div>${introIndex>0?'<button type="button" class="lore-secondary" data-lore-internal="back">← Назад</button>':''}<button type="submit" class="lore-primary">${label}</button></div></div></form>`;
     $(`#${uid}-intro-form`,introDialog).addEventListener('submit',event => {event.preventDefault();nextIntro();});
     $(`#${uid}-team`,introDialog)?.addEventListener('input',event => {draftTeam=event.target.value.slice(0,50);});
     if (focus) focusIntroTitle();
@@ -125,7 +111,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     captureTeam(); story.introSeen = true; persist();
     introDialog.close(); syncHero();
     hero('setEmotion','happy');
-    try { onMission?.(); } catch (_) { announce('Откройте первую миссию на карте экспедиции.'); }
+    try { onMission?.(); } catch (_) { announce('Выберите задание в экспедиции.'); }
   }
   function startIntro({replay=false}={}) {
     if (disposed) return;
@@ -135,46 +121,21 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     renderIntro({focus:false});showDialog(introDialog);focusIntroTitle();syncHero();
   }
 
-  function diaryEntries() {
-    const available00=story.introSeen || Number(state.mission?.unlocked)>0;
-    return [
-      {id:'00',name:'Почему я вернулся',open:available00},
-      {id:'01',name:'Туманное поле',open:restored()},
-      {id:'02',name:'Башня Часовщика',open:false},
-      {id:'03',name:'Горный перевал',open:false},
-      {id:'04',name:'Подводная пещера',open:false},
-      {id:'05',name:'Пещера Теней',open:false},
-    ];
-  }
+  function diaryEntries() { return [{id:'00',name:'Почему я вернулся',open:story.introSeen}]; }
   function diaryDetail(entries) {
-    const selected=entries.find(entry=>entry.id===diaryEntry&&entry.open);
-    if (!selected) return '<div class="lore-diary-empty"><p>Первая запись появится после знакомства с ЛУМОЙ.</p><button type="button" class="lore-secondary" data-lore-action="intro">Познакомиться с ЛУМОЙ →</button></div>';
-    if (selected.id==='00') return '<article class="lore-diary-detail"><span class="lore-eyebrow">Запись 00 / из полевого журнала</span><h3>Почему я вернулся</h3><p>Мы отправились в экспедицию, чтобы объяснить, как устроены знакомые явления. Я сохранял всё: наблюдения, догадки, красивые ответы. После сбоя они перемешались.</p><p>Я вернулся за самым важным — за основанием доверять своим записям. Теперь у меня есть команда. Мы будем спрашивать, проверять и оставлять понятный след для тех, кто придёт после нас.</p><p class="lore-signature">ЛУМА, исследовательская единица 01</p></article>';
-    const count=Array.isArray(state.mission?.record?.trials)?state.mission.record.trials.length:0;
-    return `<article class="lore-diary-detail"><span class="lore-eyebrow">Запись 01 / сигнал восстановлен</span><h3>Туманное поле</h3><p class="lore-voice">«Раньше я выбирал самый уверенный ответ. Сегодня — тот, который выдержал проверку».</p><p>Команда восстановила сообщение, сопоставила результаты опытов и доставила маяк на станцию. В атласе осталось объяснение: теперь его сможет проверить другой исследователь.</p>${count?`<p class="lore-small">В сохранённой странице атласа: ${count} ${count===1?'опыт':count>=2&&count<=4?'опыта':'опытов'}.</p>`:''}<p class="lore-signature">ЛУМА, после восстановления первого сигнала</p></article>`;
+    if (!entries[0].open) return '<div class="lore-diary-empty"><p>Первая запись появится после знакомства с ЛУМОЙ.</p><button type="button" class="lore-secondary" data-lore-action="intro">Познакомиться с ЛУМОЙ →</button></div>';
+    return '<article class="lore-diary-detail"><span class="lore-eyebrow">Запись 00 / из полевого журнала</span><h3>Почему я вернулся</h3><p>Я сохранял и наблюдения, и догадки. После сбоя они перемешались. Теперь мы будем проверять предположения по данным и записывать, почему изменили или подтвердили свой вывод.</p><p class="lore-signature">ЛУМА, исследовательская единица 01</p></article>';
   }
   function renderDiary() {
     const entries=diaryEntries();
-    if(!entries.some(e=>e.id===diaryEntry&&e.open)) diaryEntry=restored()?'01':'00';
-    const logs=story.milestones.filter(id=>id!=='completed'||restored());
-    diaryDialog.innerHTML=`<div class="lore-dialog-top"><span class="lore-eyebrow">Экспедиционный журнал</span><button type="button" class="lore-close" data-lore-internal="close-diary" aria-label="Закрыть дневник">×</button></div><h2 id="${uid}-diary-title" class="lore-diary-title" tabindex="-1">Дневник ЛУМЫ</h2><p class="lore-diary-intro">Записываю не только открытия, но и то, как мы к ним пришли.</p><div class="lore-diary-layout"><nav class="lore-entry-list" aria-label="Записи дневника">${entries.map(entry=>`<button type="button" data-lore-entry="${entry.id}" class="lore-entry-button ${entry.id===diaryEntry&&entry.open?'is-selected':''}" ${entry.open?'':'disabled'} aria-pressed="${entry.id===diaryEntry&&entry.open?'true':'false'}"><span class="lore-entry-number">${entry.id}</span><span><strong>${entry.name}</strong><small>${entry.open?'Открыть запись':'Запись пока недоступна'}</small></span><span class="lore-entry-state" aria-hidden="true">${entry.open?'↗':'—'}</span></button>`).join('')}</nav><div class="lore-entry-content">${diaryDetail(entries)}</div></div>${logs.length?`<section class="lore-log" aria-labelledby="${uid}-log-title"><h3 id="${uid}-log-title">Следы нашей работы</h3><ol>${logs.map(id=>`<li><span class="lore-log-dot" aria-hidden="true"></span><div><strong>${messages[id][0]}</strong><p>${messages[id][1]}</p></div></li>`).join('')}</ol></section>`:''}<div class="lore-diary-footer"><button type="button" class="lore-text-button" data-lore-action="intro">Повторить знакомство</button><p>Записи сохраняются в этом браузере.</p></div>`;
+    diaryEntry='00';
+    diaryDialog.innerHTML=`<div class="lore-dialog-top"><span class="lore-eyebrow">Экспедиционный журнал</span><button type="button" class="lore-close" data-lore-internal="close-diary" aria-label="Закрыть дневник">×</button></div><h2 id="${uid}-diary-title" class="lore-diary-title" tabindex="-1">Дневник ЛУМЫ</h2><p class="lore-diary-intro">Записываю не только открытия, но и то, как мы к ним пришли.</p><div class="lore-diary-layout"><nav class="lore-entry-list" aria-label="Записи дневника">${entries.map(entry=>`<button type="button" data-lore-entry="${entry.id}" class="lore-entry-button ${entry.id===diaryEntry&&entry.open?'is-selected':''}" ${entry.open?'':'disabled'} aria-pressed="${entry.id===diaryEntry&&entry.open?'true':'false'}"><span class="lore-entry-number">${entry.id}</span><span><strong>${entry.name}</strong><small>${entry.open?'Открыть запись':'Запись пока недоступна'}</small></span><span class="lore-entry-state" aria-hidden="true">${entry.open?'↗':'—'}</span></button>`).join('')}</nav><div class="lore-entry-content">${diaryDetail(entries)}</div></div><div class="lore-diary-footer"><button type="button" class="lore-text-button" data-lore-action="intro">Повторить знакомство</button><p>Записи сохраняются в этом браузере.</p></div>`;
   }
   function openDiary() {
     if(disposed)return;
-    captureTeam(); diaryEntry=restored()?'01':'00';renderDiary();showDialog(diaryDialog);
+    captureTeam(); diaryEntry='00';renderDiary();showDialog(diaryDialog);
     $(`#${uid}-diary-title`,diaryDialog)?.focus({preventScroll:true});
   }
-  function markMilestone(id,contextData={}) {
-    if(disposed||!ids.includes(id)||story.milestones.includes(id))return false;
-    if(id==='completed'&&!restored())return false;
-    story.milestones.push(id);
-    story.journal.push({id,at:new Date().toISOString(),note:short(contextData?.note)||messages[id][1]});
-    story.journal=story.journal.slice(-24);persist();
-    if(id==='completed')hero('setEmotion','happy');
-    playCue(id==='completed'?'signal':id==='cipher'?'decoded':'checkpoint');
-    sync();return true;
-  }
-
   function effectiveSound(){return Boolean(story.sound&&context&&context.state==='running');}
   function stopSounds(){
     for(const oscillator of playing){try{oscillator.stop();}catch(_){}try{oscillator.disconnect();}catch(_){}}
@@ -265,5 +226,5 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     if(context&&context.state!=='closed')context.close().catch(()=>{});
   }
   sync();
-  return {startIntro,markMilestone,openDiary,sync,playCue,dispose};
+  return {startIntro,openDiary,sync,playCue,dispose};
 }

@@ -1190,3 +1190,35 @@ footer { margin: 18px 0 14px; padding-top: 11px; }
   .team-roles .role-grid, .reflection-details .reflection-grid { padding-inline: 12px; }
   .reflection-details > .small, .team-roles > .small { padding-inline: 12px; }
 }
+
+/* Исследовательские задания. */
+.research-stations {grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem}
+.research-stations > li {min-width:0}
+.research-stations .station {min-height:8rem;height:100%;width:100%;align-items:flex-start;text-align:left;overflow-wrap:anywhere}
+.research-stations .station strong {white-space:normal}
+.research-layout {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1rem,3vw,2rem);align-items:start}
+.research-layout > * {min-width:0}
+.research-fields {display:grid;gap:.8rem;margin:1rem 0}
+.research-fields .field {display:grid;gap:.3rem;min-width:0}
+.research-fields output {font-variant-numeric:tabular-nums;font-weight:700}
+.research-fields input,.research-fields select,.research-fields textarea {max-width:100%;min-width:0}
+.research-scene {margin:1rem 0;overflow:hidden;border-radius:1rem}
+.research-scene svg {display:block;width:100%;height:auto;max-height:22rem}
+.research-measurements {margin:.75rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem}
+.research-measurements > div {padding:.6rem;background:#eef3ff;border-radius:.65rem;overflow-wrap:anywhere;color:#192754}
+.research-measurements dd {font-weight:700;margin:0}
+.research-layout .trial-table td {vertical-align:top}
+.research-layout .trial-table ul {padding-inline-start:1rem;margin:0}
+@media (max-width:900px) {.research-layout {grid-template-columns:minmax(0,1fr)}}
+
+
+.lab-visual {margin-block:1rem}
+.lab-mount {width:100%;height:clamp(14rem,31vw,23rem);overflow:hidden;border-radius:.9rem;background:#eaf0f6}
+.lab-mount canvas {display:block;touch-action:pan-y;cursor:grab}
+.lab-mount canvas:active {cursor:grabbing}
+.lab-mode {margin:.3rem 0 .6rem}
+.lab-actions {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+.lab-actions button {line-height:1.2}
+.lab-visual [hidden] {display:none!important}
+.lab-toggle {display:inline-flex;margin-top:.6rem}
+.lab-legend {flex:0 0 100%;margin:0 0 .1rem}
