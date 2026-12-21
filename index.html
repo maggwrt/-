@@ -3,64 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#3654d7">
-  <meta name="description" content="Исследовательская экспедиция с роботом ЛУМОЙ: виртуальные опыты и командные открытия. Физика и информатика, 6 класс.">
-  <title>Зов Земли — исследуем вместе с ЛУМОЙ</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%233654d7'/%3E%3Ccircle cx='20' cy='20' r='8' fill='%23e9f1bd'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=dual-mission-1">
-  <link rel="stylesheet" href="lore.css?v=dual-mission-1">
-  <link rel="stylesheet" href="informatics.css?v=game-viz-1">
-  <link rel="stylesheet" href="game-visuals.css?v=game-viz-1">
-  <script type="module" src="app.js?v=game-viz-1"></script>
+  <meta name="theme-color" content="#050b17">
+  <meta name="description" content="Зов Земли — исследовательская экспедиция для 6 класса. Проверяй гипотезы в виртуальных опытах, решай задачи по информатике и восстанавливай атлас с роботом ЛУМОЙ.">
+  <title>Зов Земли — экспедиция с ЛУМОЙ</title>
+  <link rel="icon" href="assets/signal.svg">
+  <link rel="preload" href="assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=orbit-1">
+  <link rel="stylesheet" href="lore.css?v=orbit-1">
+  <link rel="stylesheet" href="game-visuals.css?v=orbit-1">
+  <link rel="stylesheet" href="games-orbit.css?v=orbit-1">
+  <link rel="stylesheet" href="ai-review.css?v=orbit-1">
+  <script type="module" src="app.js?v=orbit-1"></script>
 </head>
-<body>
+<body data-view="home">
   <a class="skip-link" href="#main">К содержанию</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C8 3 5 4 2 4v15c3-1 6-1 10 1 4-2 7-2 10-1V4c-3 0-6-1-10 2v14"/></symbol>
+      <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 16.5 2.7-6.3 6.3-2.7-2.7 6.3z"/></symbol>
+      <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/></symbol>
+      <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/></symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+      <symbol id="teacher" viewBox="0 0 24 24"><path d="m1 9 11-5 11 5-11 5zM5 11v6q7 5 14 0v-6m3-1v6"/></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.9q0-1.6 1.5-.75L20 11q1.5.9 0 1.9L8.5 19.8Q7 20.7 7 19z"/></symbol>
+    </defs>
+  </svg>
+  <canvas id="sky" aria-hidden="true"></canvas>
   <div class="shell">
     <header class="header" id="site-header">
-      <a class="brand" href="#home" data-action="home"><span class="signal-logo" aria-hidden="true">◉</span><span>Зов Земли</span></a>
-      <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav">Меню <span aria-hidden="true">☰</span></button>
+      <a class="brand" href="#home" data-action="home"><img src="assets/signal.svg" alt="" width="50" height="44">Зов Земли</a>
       <nav id="site-nav" class="header-nav" aria-label="Основная навигация">
-        <a href="#route" data-action="route" aria-current="page">Экспедиция</a>
+        <a href="#route" data-action="route">Карта станций</a>
         <button type="button" data-open="atlas">Атлас</button>
-        <button type="button" data-open="team">Команда</button>
         <button type="button" data-lore-action="diary">Дневник ЛУМЫ</button>
+        <button type="button" data-open="team">Команда</button>
       </nav>
       <div class="header-tools">
-        <button type="button" class="button-outline sound-toggle" data-lore-action="sound" aria-pressed="false">Включить звук</button>
-        <button type="button" class="teacher button-outline" data-open="teacher">Для учителя →</button>
+        <button type="button" class="circle-btn sound-toggle" data-lore-action="sound" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#speaker"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="sound" d="M16 8q3 4 0 8m3-11q6 7 0 14"/></svg>
+          <span class="sr-only" data-lore-sound-label>Включить звук</span>
+        </button>
+        <button type="button" class="teacher" data-open="teacher"><svg class="icon" aria-hidden="true"><use href="#teacher"/></svg> Учителю</button>
+        <button class="menu-toggle circle-btn" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav" aria-label="Меню"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       </div>
     </header>
-    <main id="main">
-      <div id="home-view">
-        <section class="hero" aria-labelledby="hero-title">
-          <div class="hero-copy">
-            <p class="hero-kicker">ПОЛЕВОЙ ТЕРМИНАЛ · ФИЗИКА + ИНФОРМАТИКА · 6 КЛАСС</p>
-            <h1 id="hero-title">ЛУМА потерял полевой атлас.<br><em>Восстановим его по данным?</em></h1>
-            <p class="intro">После сбоя в полевом архиве остались неподтверждённые записи. Проведите опыты и используйте их данные, чтобы выполнить цифровые миссии и восстановить полевой атлас.</p>
-            <div class="hero-cta-group"><button class="button-primary" type="button" data-action="route"><span id="hero-cta">К заданиям</span><span aria-hidden="true">→</span></button><button class="hero-story-link" type="button" data-lore-action="intro">Как всё началось <span aria-hidden="true">↗</span></button></div>
-            <div class="hero-tags" aria-label="Что ждёт в экспедиции"><span class="hero-tag">3D-опыты с 2D-режимом</span><span class="hero-tag">цифровые миссии</span><span class="hero-tag">командный атлас</span></div>
+    <main id="main" tabindex="-1">
+      <div id="hero-scene" aria-hidden="true"></div>
+      <section id="home-view" data-orbit="home" class="space-view" aria-labelledby="hero-title">
+        <div class="planet-anchor" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <p class="eyebrow hero-label"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Научная экспедиция <b>·</b> 6 класс</p>
+          <h1 id="hero-title" tabindex="-1" aria-label="Зов Земли"><span>Зов</span><br><span>Земли</span></h1>
+          <p class="intro">Помоги роботу ЛУМЕ восстановить атлас Земли. Проводи опыты по физике и решай задачи по информатике.</p>
+          <div class="hero-cta-group">
+            <button type="button" class="button-primary" data-action="route"><span id="hero-cta">Начать экспедицию</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button type="button" class="story-btn" data-lore-action="intro"><span><svg class="icon" aria-hidden="true"><use href="#play"/></svg></span>Как всё началось</button>
           </div>
-          <figure class="hero-art scene-hero" id="hero-interactive">
-            <div class="scene-fallback" id="hero-fallback" hidden></div>
-            <div class="scene-mount" id="hero-scene" role="img" aria-label="Объёмный робот ЛУМА на исследовательской станции"></div>
-            <figcaption class="scene-label"><span class="live-indicator" aria-hidden="true"></span> ЛУМА · робот-исследователь</figcaption>
-            <div class="scene-hint luma-controls"><p id="hero-reply" role="status"></p><button id="hero-greet" type="button" class="luma-greet" hidden>Поздороваться с ЛУМОЙ <span aria-hidden="true">↗</span></button></div>
-          </figure>
-          <div class="hero-bottom-strip" aria-label="Коротко об экспедиции"><div class="hero-stat"><b>6</b><span>класс<br><strong>работа в команде</strong></span></div><div class="hero-stat"><b>4К</b><span>наблюдаем<br><strong>в реальной работе</strong></span></div><div class="hero-signal-line" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
-        </section>
-        <section class="expedition-story-strip" aria-label="Статус экспедиции"><div><p class="eyebrow">СТАТУС ЭКСПЕДИЦИИ</p><p>ЛУМА на связи. Выберите любую станцию, проверьте предположение и верните страницу в атлас.</p></div><button type="button" class="text-link" data-lore-action="intro">История ЛУМЫ →</button></section>
-        <section class="route" id="route" aria-labelledby="route-title"><div class="section-heading"><div><p class="eyebrow">ФИЗИКА + ИНФОРМАТИКА</p><h2 id="route-title" tabindex="-1">Задания экспедиции</h2></div><p class="route-legend" id="home-status-progress"></p></div><p class="section-description">Выберите станцию и откройте «Опыт» или «Игру». Станция №05 дополнительная.</p><p class="archive-progress" id="archive-progress"></p><div class="route-landscape"><div class="route-map-art" aria-hidden="true"></div><ol class="stations research-stations" id="station-list"></ol></div></section>
-        <section class="home-resources" aria-label="Разделы ресурса"><article class="resource-card"><span class="resource-icon" aria-hidden="true">▤</span><div><p class="eyebrow">ПАМЯТЬ</p><h3>Атлас открытий</h3><p>Выводы по опытам, цифровые работы и проверка нейросети.</p><button class="text-link" type="button" data-open="atlas">Открыть атлас →</button></div></article><article class="resource-card"><span class="resource-icon" aria-hidden="true">♧</span><div><p class="eyebrow">КОМАНДА</p><h3>Наша команда</h3><p>Роли и название группы.</p><button class="text-link" type="button" data-open="team">Настроить команду →</button></div></article><article class="resource-card resource-card-muted"><span class="resource-icon" aria-hidden="true">▣</span><div><p class="eyebrow">МЕТОДИКА</p><h3>Для учителя</h3><p>Ход занятия и наблюдения 4К.</p><button class="text-link" type="button" data-open="teacher">Открыть памятку →</button></div></article></section>
-        <footer><ol><li><span>1</span> Предположите</li><li><span>2</span> Проверьте</li><li><span>3</span> Обсудите</li><li><span>4</span> Сохраните</li></ol><p class="prototype-label">Учебная экспедиция · исследование и работа с данными</p></footer>
-      </div>
+        </div>
+        <button type="button" class="robot-anchor" id="hero-greet" aria-label="Поздороваться с ЛУМОЙ" title="Поздороваться с ЛУМОЙ"></button>
+        <p id="hero-reply" role="status"></p>
+        <div class="flight-bar">
+          <button type="button" class="flight-progress" data-open="atlas"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span id="home-status-progress">Атлас</span><span class="progress-track" aria-hidden="true"></span></button>
+          <div class="flight-controls">
+            <button type="button" class="examine" data-open="luma"><svg class="icon" aria-hidden="true"><use href="#cube"/></svg>Как устроен ЛУМА</button>
+            <button type="button" class="circle-btn" id="pause" aria-label="Остановить движение" aria-pressed="false" title="Остановить движение" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" stroke-width="3.3" d="M8 5v14m8-14v14"/><use class="play-icon" href="#play"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <section id="route" data-orbit="route" class="space-view" aria-labelledby="route-title" hidden>
+        <div class="chart">
+          <div class="planet-anchor"><div id="map-nodes"></div></div>
+          <div class="robot-anchor" aria-hidden="true"></div>
+        </div>
+        <div class="route-content">
+          <p class="eyebrow">Маршрут экспедиции</p>
+          <h1 id="route-title" tabindex="-1">Карта станций</h1>
+          <p id="route-guide">Начни с броска мяча или выбери любую станцию.</p>
+          <div class="route-status"><span id="archive-progress"></span><button type="button" class="text-link" data-open="atlas">В атлас →</button></div>
+          <ol class="stations" id="station-list"></ol>
+          <button type="button" class="button-primary" data-open="finale" hidden>Финал экспедиции →</button>
+        </div>
+      </section>
+      <section id="luma-view" data-orbit="luma" class="space-view" aria-labelledby="luma-title" hidden>
+        <div class="planet-anchor" aria-hidden="true"></div>
+        <div class="robot-anchor" role="img" aria-label="ЛУМА в разборе. За экраном находится сенсор, на груди крепится модуль памяти."></div>
+        <div class="hero-copy">
+          <button type="button" class="back-link" data-action="home">← На главную</button>
+          <p class="eyebrow">Информатика · Путь данных</p>
+          <h1 id="luma-title" tabindex="-1">Внутри ЛУМЫ</h1>
+          <p class="intro">Как показания опыта попадают в атлас? Выбирай детали и проследи путь данных.</p>
+          <div class="parts" aria-label="Части робота">
+            <button type="button" data-component="0" aria-pressed="true">Сенсор</button>
+            <button type="button" data-component="1" aria-pressed="false">Память</button>
+            <button type="button" data-component="2" aria-pressed="false">Экран</button>
+          </div>
+          <div id="part-description" aria-live="polite"></div>
+          <button type="button" class="button-primary" data-action="route">К экспериментам <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </section>
+      <section id="finale-view" data-orbit="finale" class="space-view" aria-labelledby="finale-title" hidden>
+        <div class="planet-anchor" aria-hidden="true"></div><div class="robot-anchor" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <p class="eyebrow">Финал экспедиции · Сигнал восстановлен</p>
+          <h1 id="finale-title" tabindex="-1">Атлас Земли<br>восстановлен!</h1>
+          <p class="intro" id="finale-stats"></p>
+          <div id="reflection">
+            <p class="eyebrow">ЛУМА · Обсудите в команде</p>
+            <p id="reflect-question" aria-live="polite"></p>
+            <button type="button" id="next-reflection" class="text-link">Следующий вопрос →</button>
+          </div>
+          <div class="hero-cta-group"><button type="button" class="button-primary" data-export>Скачать атлас <svg class="icon" aria-hidden="true"><use href="#download"/></svg></button>
+          <button type="button" class="text-link" data-open="atlas">Открыть атлас</button></div>
+          <button type="button" class="back-link" data-action="route">← К карте станций</button>
+        </div>
+      </section>
       <section id="mission-view" hidden aria-labelledby="mission-page-title">
-        <div class="mission-topline"><button type="button" class="back-link" data-action="route">← К заданиям</button><span class="mission-meta" id="mission-number"></span></div>
-        <div class="mission-heading"><p class="eyebrow" id="mission-place"></p><h1 id="mission-page-title" tabindex="-1"></h1></div>
-        <nav class="station-tabs" id="station-parts" aria-label="Экраны станции">
-          <button type="button" data-part="physics" aria-pressed="true" aria-controls="physics-view">Опыт</button><button type="button" data-part="game" aria-pressed="false" aria-controls="informatics-view">Игра</button><button type="button" data-part="journal" aria-pressed="false" aria-controls="station-journal">Журнал</button>
-        </nav>
+        <div class="mission-topline"><button type="button" class="back-link" data-action="route">← К карте</button><span id="mission-number"></span><span id="mission-place"></span></div>
+        <div class="mission-heading"><h1 id="mission-page-title" tabindex="-1"></h1>
+          <nav class="station-tabs" id="station-parts" aria-label="Экраны станции">
+            <button type="button" data-part="physics" aria-pressed="true" aria-controls="physics-view">Опыт</button><button type="button" data-part="game" aria-pressed="false" aria-controls="informatics-view">Игра</button><button type="button" data-part="journal" aria-pressed="false" aria-controls="station-journal">Журнал</button>
+          </nav>
+        </div>
         <aside class="station-coach" aria-label="ЛУМА, проводник экспедиции">
-          <div class="station-coach-face" id="station-coach-face" aria-hidden="true"></div>
+          <div id="station-coach-face" aria-hidden="true"></div>
           <div><p class="eyebrow">ЛУМА</p><p id="station-coach-copy" role="status"></p><p id="station-coach-hint" hidden></p></div>
           <button type="button" class="button-secondary" id="station-coach-button" aria-expanded="false" aria-controls="station-coach-hint">Подсказка</button>
         </aside>
@@ -71,7 +137,8 @@
       </section>
     </main>
   </div>
-  <dialog id="panel" aria-labelledby="panel-title"><div class="dialog-header"><p class="eyebrow" id="panel-label">Экспедиция</p><button type="button" id="close-panel" class="close-button" aria-label="Закрыть окно">×</button></div><div id="panel-body"></div></dialog>
-  <p class="toast" id="toast" role="status" hidden></p><noscript><p class="note">Для интерактивной экспедиции включите JavaScript в браузере.</p></noscript>
+  <dialog id="panel" aria-labelledby="panel-title"><div class="dialog-header"><p class="eyebrow" id="panel-label">Экспедиция</p><button type="button" id="close-panel" class="circle-btn" aria-label="Закрыть окно">×</button></div><div id="panel-body"></div></dialog>
+  <p class="toast" id="toast" role="status" hidden></p>
+  <noscript><p class="note">Для интерактивной экспедиции включите JavaScript в браузере.</p></noscript>
 </body>
 </html>

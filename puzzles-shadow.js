@@ -1,14 +1,10 @@
+import {consoleUI, el, option} from './puzzles-ui.js?v=orbit-1';
+
 const SIZE = 7;
 const MISSING = 3;
 const exampleSettings = { figure: 40, screen: 100 };
 const tags = ['А', 'Б', 'В'];
 
-function el(name, content = '', classes = '') {
-  const part = document.createElement(name);
-  if (classes) part.className = classes;
-  if (content) part.textContent = content;
-  return part;
-}
 const pretty = v => new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(v);
 
 function shadowHeight(measurements) {
@@ -55,28 +51,14 @@ function candidates(correct,h) {
   return order.slice(start).concat(order.slice(0,start));
 }
 
-function pixel(bit) {
-  const tile=el('span',bit == null ? '?' : '', 'shadow-pixel');
-  tile.setAttribute('aria-hidden','true');
-  Object.assign(tile.style,{
-    width:'100%',
-    aspectRatio:'1',
-    display:'grid',
-    placeItems:'center',
-    borderRadius:'.22rem',
-    background:bit===1?'#253f51':bit===0?'#edf1db':'#f8dca0',
-    color:'#513b24',
-    fontWeight:'700',
-    fontSize:'.72rem',
-    boxShadow:'inset 0 0 0 1px rgba(48,69,76,.23)'
-  });
-  return tile;
-}
-
 function strip(bits) {
   const line=el('span','','shadow-strip');
-  Object.assign(line.style,{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:'3px',width:'100%'});
-  bits.forEach(bit=>line.append(pixel(bit)));
+  line.setAttribute('aria-hidden','true');
+  for(const bit of bits) {
+    const pixel=el('span',bit == null ? '?' : '', 'shadow-pixel');
+    pixel.dataset.bit=bit??'missing';
+    line.append(pixel);
+  }
   return line;
 }
 
@@ -84,70 +66,66 @@ function mount(host, ctx) {
   const {h,trialNumber}=sourceFor(ctx.trials,ctx.compute);
   const {frame,rows}=encode(h);
   const correct=rows[MISSING];
-  const notes=el('p',(trialNumber ? 'Опыт '+trialNumber : 'Учебный пример')+' · высота тени: '+pretty(h)+' см','puzzle-badge');
-  const task=el('p','Выбери код пропавшей строки тени. 1 — тёмный пиксель, 0 — светлый.','puzzle-clue');
+  const origin=trialNumber ? 'Ваш опыт №'+trialNumber : 'Учебный пример';
+  const {stage,row,report,finish}=consoleUI(host,ctx,origin+' · тень '+pretty(h)+' см','Выбери код строки');
   const receiver=el('div','','shadow-receiver');
-  const power=el('span','Сигнал ищется','receiver-state');
+  const power=el('span','','receiver-state');
   power.setAttribute('aria-hidden','true');
   const view=el('div','','shadow-puzzle-frame');
   view.setAttribute('role','img');
-  Object.assign(view.style,{display:'grid',gap:'3px',padding:'.5rem',maxWidth:'12rem',width:'100%',background:'#b6c8c9',borderRadius:'.65rem',boxSizing:'border-box',marginBlock:'.4rem .7rem'});
   receiver.append(view,power);
+  stage.append(receiver);
   const draw=(insert, restored=false)=>{
     receiver.dataset.receiver=restored?'restored':insert?'partial':'waiting';
-    power.textContent=restored?'Сигнал принят':insert?'Строка не подошла':'Строка не принята';
+    power.textContent=restored?'Сигнал принят':insert?'Строка не подошла':'Потеряна строка 4';
     view.replaceChildren();
-    view.setAttribute('aria-label',(restored?'Восстановленный кадр':'Кадр с пропавшей четвёртой строкой')+'. Растр 7 на 7. '+rows.map((bits,i)=>{
+    view.setAttribute('aria-label',(restored?'Восстановленный кадр':insert?'Пробная строка 4':'Кадр с пропавшей четвёртой строкой')+'. Растр 7 на 7. '+rows.map((bits,i)=>{
       const active=i===MISSING?insert:bits;
       return 'Строка '+(i+1)+': '+(active?active.join(' '):'пропала');
-    }).join('; '));
+    }).join('. '));
     rows.forEach((bits,i)=>{
       const missing=i===MISSING;
       const line=strip(missing ? insert ?? Array(SIZE).fill(null) : bits);
       if(missing)line.dataset.slot=restored?'restored':insert?'partial':'missing';
-      if(missing) { line.style.outline=restored?'2px solid #2e7754':'2px dashed #95631e';line.style.outlineOffset='1px';}
       view.append(line);
     });
   };
-  const options=el('div','','puzzle-row');
-  options.setAttribute('role','group');options.setAttribute('aria-label','Полосы для восстановления');
-  const feedback=el('p','','puzzle-feedback');feedback.setAttribute('role','status');
   const old=ctx.prior?.artifact;
-  let solved = old?.puzzle==='shadow-repair-7' && old?.trialNumber===trialNumber && old?.heightCm===h;
-  draw(solved?correct:null, solved);
-  const winNote='Кадр восстановлен. В растровом коде тёмная клетка — 1, светлая — 0.';
-  if(solved)feedback.textContent=winNote;
+  const solved=old?.puzzle==='shadow-repair-7' && old?.trialNumber===trialNumber && old?.heightCm===h;
+  draw(solved?correct:null,solved);
+  const winNote='Кадр восстановлен! Семь цифр задают цвета семи пикселей одной строки.';
+  if(solved)report(winNote,'success');
   candidates(correct,h).forEach((bits,i)=>{
-    const option=el('button','','puzzle-option');option.type='button';
-    option.setAttribute('aria-label','Полоса '+tags[i]+': '+bits.join(' '));
-    option.style.minHeight='44px';
-    const code=el('code',bits.join(' '));code.style.whiteSpace='nowrap';
-    option.append(el('span',tags[i]+'. '),code);
-    option.disabled=solved;
-    option.addEventListener('click',()=>{
-      if(solved||ctx.signal?.aborted)return;
-      const match=bits.every((bit,j)=>bit===correct[j]);
+    const match=bits.every((bit,j)=>bit===correct[j]);
+    const button=option('',()=>{
+      if(ctx.signal?.aborted)return;
       draw(bits,match);
-      if(!match){feedback.textContent='Тень прервалась или сдвинулась. Сравни с соседними строками.';ctx.react?.('curious',feedback.textContent);return;}
-      solved=true;
-      options.querySelectorAll('button').forEach(button=>button.disabled=true);
-      feedback.textContent=winNote;
-      ctx.react?.('happy', 'Сигнал опять цел!');
-      ctx.complete?.({
-        summary:(trialNumber?'Опыт '+trialNumber:'Учебный пример')+': восстановлена пропавшая строка растра 7 × 7. Соседние строки помогли найти тень; 1 обозначает тёмный пиксель.',
-        artifact:{puzzle:'shadow-repair-7',source:trialNumber?'trials':'example',trialNumber,heightCm:h,frameCm:frame,resolution:SIZE,rowNumber:MISSING+1,row:correct.join(''),rasterRows:rows.map(bits=>bits.join(''))}
-      });
+      if(!match){
+        report('Тень прервалась или сдвинулась. Сравни с соседними строками.');
+        return;
+      }
+      button.dataset.correct='true';
+      finish(origin+'. Восстановлена строка растра 7 × 7. Соседние строки помогли найти тень. Единица обозначает тёмный пиксель.',
+        {puzzle:'shadow-repair-7',source:trialNumber?'trials':'example',trialNumber,heightCm:h,frameCm:frame,resolution:SIZE,rowNumber:MISSING+1,row:correct.join(''),rasterRows:rows.map(bits=>bits.join(''))},winNote);
     });
-    options.append(option);
+
+    const code=el('code');
+    bits.forEach((bit,index)=>{
+      if(index)code.append(' ');
+      code.append(el('span',bit));
+    });
+    button.append(el('span',tags[i]),' ',strip(bits),code);
+    button.disabled=solved;
+    if(solved&&match)button.dataset.correct='true';
+    row.append(button);
   });
-  host.replaceChildren(notes,task,receiver,options,feedback);
 }
 
 export const shadowPuzzles = {
   4: {
     title:'Почини пиксельный сигнал',
     concept:'Растровое кодирование',
-    intro:'При передаче тени в Центр потерялась одна строка изображения.',
+    intro:'Высоту тени закодировали прямоугольником. При передаче пропала строка. Восстанови её по соседним строкам. Читай слева направо, 1 — тёмный пиксель, 0 — светлый.',
     mount,
   },
 };

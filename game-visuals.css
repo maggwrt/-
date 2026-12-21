@@ -1,56 +1,100 @@
-/* Each puzzle uses one lightweight illustrated stage, no new navigation. */
-.game-image {display:block;width:min(100%,36rem);height:auto;margin:.2rem auto .5rem}
-#puzzle-host .puzzle-clue {background:#f5f2e3;border:1px solid #e8dfc7}
-#puzzle-host[data-game="2"] .puzzle-clue,#puzzle-host[data-game="9"] .puzzle-clue {background:#edf5ee;border-color:#dbe9df}
-.safe-stage {display:grid;grid-template-columns:minmax(0,1fr) clamp(74px,26%,136px);align-items:center;gap:.45rem}
-.safe-field {min-width:0}
-.safe-image {overflow:visible;margin:0}
-.safe-contents {opacity:0}
-.safe-door {transform-box:fill-box;transform-origin:left center}
-.safe-image[data-state=open] .safe-door {transform:translateX(-1px) scaleX(.24);opacity:.86}
-.safe-image[data-state=open] .safe-contents {opacity:1}
-.safe-image[data-state=wrong] text {fill:#ffbfa2}
-.boat-map,.boat-battery {opacity:0}
-.boat-map[data-visible=true],.boat-battery[data-visible=true] {opacity:1}
-.game-image[data-state=over] .boat-deck {transform:translateY(12px) rotate(5deg);transform-origin:center}
-.game-image[data-state=departed] .boat-deck {transform:translateX(122px) translateY(3px) scale(.8);transform-origin:center}
-.tank-cube {transform-box:fill-box;transform-origin:center}
-.game-image[data-state=float] .tank-cube {transform:translateY(34px)}
-.game-image[data-state=sink] .tank-cube {transform:translateY(70px) rotate(12deg)}
-.sort-stage strong {display:block}
-.sort-stage strong+span {display:block;color:#654731;font-weight:650;margin-top:.2rem}
-.sort-stage p:empty {display:none}
-.rhythm-lit {outline:2px solid #2a715a;outline-offset:1px;background:#d7edbc!important}
-.maze-bot {transform:translate(50px,108px)}
-svg[data-stage=arrived] .maze-bot .game-robot-body {filter:drop-shadow(0 0 2px #387553)}
-svg[data-stage=blocked] .maze-bot .game-robot-body {filter:drop-shadow(0 0 2px #b15735)}
-.shadow-receiver {width:fit-content;padding:.48rem .6rem .5rem;border-radius:.9rem;background:#1f4946;border:1px solid #49766b;box-shadow:0 6px 12px #203f4720;margin:.6rem 0}
-#puzzle-host .shadow-receiver .shadow-puzzle-frame {margin:0 0 .45rem!important;width:min(46vw,11rem)!important}
-.receiver-state {display:flex;align-items:center;gap:.35rem;color:#f2e8c2;font-size:.73rem;font-weight:800}
-.receiver-state:before {content:'';width:.55rem;height:.55rem;border-radius:50%;background:#dfa264}
-.shadow-receiver[data-receiver=restored] .receiver-state {color:#dcf4d0}
-.shadow-receiver[data-receiver=restored] .receiver-state:before {background:#a9df83;box-shadow:0 0 5px #a9df8385}
-.shadow-receiver[data-receiver=partial] .receiver-state:before {background:#e8a26d}
-@media (prefers-reduced-motion:no-preference) {
- .safe-door {transition:transform .35s ease,opacity .28s}
- .safe-contents {transition:opacity .25s ease .14s}
- .safe-image[data-state=wrong] .safe-door {animation:game-latch .28s ease both}
- .boat-deck {transition:transform .65s cubic-bezier(.36,.1,.35,1)}
- .boat-map,.boat-battery {transition:opacity .2s ease}
- .tank-cube {transition:transform .52s cubic-bezier(.25,.25,.5,1)}
- .game-image[data-state=compare] .cup-sugar {animation:game-dissolve var(--sugar-time,1s) ease-out both}
- .maze-bot {transition:transform .19s ease-in-out}
- .ruler-ball {animation:game-roll .48s ease-out both}
- .ruler-pin {animation:game-flag .23s ease-out .36s both}
- [data-slot=restored] {animation:game-signal .45s ease both}
- @keyframes game-latch {25%,75% {transform:translateX(2px)}50% {transform:translateX(-2px)}}
- @keyframes game-dissolve {to {opacity:.05}}
- @keyframes game-roll {from {transform:translateX(var(--roll-from,0px))} to {transform:translateX(0)}}
- @keyframes game-flag {from {transform:translateY(-8px);opacity:0} to {transform:translateY(0);opacity:1}}
- @keyframes game-signal {from {opacity:.3} to {opacity:1}}
+/* Bounded, action-driven illustrations. No canvas or animation loop required. */
+#puzzle-host .game-image { display: block; width: min(100%, 28rem); height: auto; margin: 0; font-family: inherit }
+#puzzle-host .safe-image { width: min(45%, 11.5rem) }
+.safe-contents { opacity: 0 }
+.safe-door { transform-box: fill-box; transform-origin: left center }
+.safe-image[data-state=open] .safe-door { transform: scaleX(.16); opacity: .89 }
+.safe-image[data-state=open] .safe-contents { opacity: 1 }
+.safe-image[data-state=wrong] text { fill: #ffbfa2 }
+.safe-field { width: min(21rem, 100%); display: grid; gap: .7rem }
+.throw-record {
+  --throw-color: var(--game-mint);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .4rem .8rem;
+  text-align: left;
+  font-size: .95rem;
 }
-.game-image[data-state=binFloat] .tank-cube {transform:translate(-132px,57px)}
-.game-image[data-state=binSink] .tank-cube {transform:translate(132px,57px)}
-#puzzle-host[data-game="3"] .game-image {width:min(100%,19rem);flex:0 0 min(100%,19rem)}
-@media (prefers-reduced-motion:reduce) {.game-image[data-state=compare] .cup-sugar {opacity:.05}}
-#puzzle-host[data-game="6"] button[aria-label] {min-width:44px}
+.throw-record + .throw-record { --throw-color: var(--game-amber) }
+.throw-record strong { color: var(--throw-color) }
+.throw-track, .cargo-meter { grid-column: 1/-1; background: #8dbfff38; height: 6px; border-radius: 8px }
+.throw-track::before, .cargo-meter::before { content: ''; display: block; height: 100%; width: var(--distance); background: var(--throw-color); border-radius: inherit }
+.boat-map,.boat-battery { opacity: 0 }
+.boat-map[data-visible=true],.boat-battery[data-visible=true] { opacity: 1 }
+.game-image[data-state=over] .boat-deck { transform: translateY(11px) rotate(4deg); transform-origin: center }
+.game-image[data-state=departed] .boat-deck { transform: translateX(94px) translateY(3px) scale(.71); transform-origin: center }
+.cargo-meter { width: min(100%, 20rem) }
+.cargo-meter::before { width: var(--mass); background: var(--game-mint) }
+#puzzle-host [data-puzzle=cargo-weight] { font-size: 1.2rem }
+#puzzle-host [data-puzzle=cargo-weight][data-state=hint] { color: var(--game-amber) }
+[data-state=hint] + .cargo-meter::before { background: var(--game-amber) }
+#puzzle-host[data-game="3"] .game-image { width: min(100%, 23rem) }
+.rhythm-strip, .maze-queue { display: grid; width: min(100%, 24rem); grid-template-columns: repeat(9,minmax(0,1fr)); gap: .24rem }
+.rhythm-cell, .maze-step {
+  display: grid;
+  place-items: center;
+  border-radius: .46rem;
+  aspect-ratio: 1;
+  border: 1px solid #406286;
+  background: #091b33;
+  color: var(--game-ice);
+  font-size: clamp(.72rem, 1.75cqi, 1rem);
+  line-height: 1;
+}
+.rhythm-gap { background: #4a331a; color: var(--game-amber); border-color: currentColor; font-weight: 800 }
+.rhythm-lit,.maze-step.maze-sent { background: var(--game-mint); color: #07263d; border-color: #befbf4 }
+.maze-queue { width: 100%; margin-bottom: .85rem; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .45rem }
+.maze-step { aspect-ratio: auto; min-height: 42px; font-size: 1.45rem; color: var(--game-muted); border-style: dashed }
+.maze-step.filled { border-style: solid; border-color: var(--game-ice); color: var(--game-white) }
+svg[data-stage=arrived] .maze-bot .game-robot-body { filter: drop-shadow(0 0 2px #66f5da) }
+svg[data-stage=blocked] .maze-bot .game-robot-body { filter: drop-shadow(0 0 2px #ff8953) }
+.shadow-receiver { width: min(100%, 12rem) }
+.shadow-puzzle-frame { display: grid; gap: 3px; padding: .6rem; background: #243f60; border: 1px solid #6187a8; border-radius: .85rem }
+.shadow-strip { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px }
+.shadow-pixel { width: 100%; aspect-ratio: 1; display: grid; place-items: center; border-radius: .2rem; background: #d3ecf8 }
+.shadow-pixel[data-bit="1"] { background: #050d18; box-shadow: inset 0 0 0 1px #5a7996 }
+.shadow-pixel[data-bit="missing"] { font-weight: 800; font-size: .84rem; background: var(--game-amber); color: #3a240c }
+.shadow-strip[data-slot] { outline: 1px solid var(--game-amber); outline-offset: 1px }
+.shadow-strip[data-slot=restored] { outline-color: var(--game-mint) }
+.receiver-state { display: block; margin-top: .6rem; color: var(--game-amber); font-size: .9rem; font-weight: 700 }
+.shadow-receiver[data-receiver=restored] .receiver-state { color: var(--game-mint) }
+.tank-cube { transform-box: fill-box; transform-origin: center }
+.game-image[data-state=float] .tank-cube { transform: translateY(54px) }
+.game-image[data-state=float][data-material=plastic] .tank-cube { transform: translateY(67px) }
+.game-image[data-state=sink] .tank-cube { transform: translateY(99px) }
+.game-image[data-state=binFloat] .tank-cube { transform: translate(-132px,57px) }
+.game-image[data-state=binSink] .tank-cube { transform: translate(132px,57px) }
+.ruler-distance { font-size: clamp(1.1rem, 3.2cqi, 1.48rem) }
+.ruler-scale { position: relative; width: min(100%,28rem) }
+.ruler-marks { position: absolute; inset: 41% 0 0; display: grid; grid-template-columns: repeat(10,minmax(0,1fr)) }
+.ruler-marks button { cursor: pointer; min-width: 0; border: 0; border-radius: 5px; background: transparent; padding: 0 }
+.ruler-marks button:not(:disabled):hover { background: #97e9ff24; box-shadow: inset 0 0 0 1px var(--game-ice) }
+@container games (max-width: 41.99rem) {
+  #puzzle-host .game-image { width: min(100%, 21rem) }
+  #puzzle-host .safe-image { width: min(40%, 8rem) }
+  #puzzle-host .ruler-scale, #puzzle-host[data-game="3"] .game-image { width: min(100%, 21rem) }
+  .shadow-receiver { width: min(100%, 10rem) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .safe-door { transition: transform .42s ease, opacity .28s }
+  .safe-contents { transition: opacity .25s ease .14s }
+  .safe-image[data-state=wrong] .safe-door { animation: game-latch .28s ease both }
+  .boat-deck { transition: transform .65s cubic-bezier(.36,.1,.35,1) }
+  .boat-map,.boat-battery { transition: opacity .2s ease }
+  .cargo-meter::before { transition: width .25s ease }
+  .tank-cube { transition: transform .5s cubic-bezier(.25,.25,.5,1) }
+  .game-image[data-state=compare] .cup-sugar { animation: game-dissolve var(--sugar-time,1s) ease-out both }
+  .pendulum-visual-arm { transition: transform var(--beat,.18s) ease-in-out }
+  .maze-bot { transition: transform .23s ease-in-out }
+  .ruler-ball { animation: game-roll .48s ease-out both }
+  .ruler-pin { animation: game-flag .23s ease-out .36s both }
+  [data-slot=restored] { animation: game-signal .45s ease both }
+  @keyframes game-latch { 25%,75% { transform: translateX(2px) } 50% { transform: translateX(-2px) } }
+  @keyframes game-dissolve { to { opacity: .05 } }
+  @keyframes game-roll { from { transform: translateX(var(--roll-from,0px)) } to { transform: translateX(0) } }
+  @keyframes game-flag { from { transform: translateY(-8px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+  @keyframes game-signal { from { opacity: .3 } to { opacity: 1 } }
+}
+@media (prefers-reduced-motion:reduce) {
+  .game-image[data-state=compare] .cup-sugar { opacity: .05 }
+}

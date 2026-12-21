@@ -1,0 +1,73 @@
+/* A review always links a single model request to the team's evidence. */
+#ai-review-host {
+  --review-accent: #66f5da;
+  --review-line: #34506b;
+  color: #f2f7ff;
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+}
+#ai-review-host .info-grid {
+  display: grid;
+  margin: .75rem 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .75rem;
+}
+#ai-review-host .info-field {
+  display: grid;
+  font-weight: 650;
+  color: #f2f7ff;
+  gap: .5rem;
+  margin: .75rem 0 0;
+  min-width: 0;
+  font-size: 1rem;
+}
+#ai-review-host :is(select, textarea) {
+  min-width: 0;
+  width: 100%;
+  min-height: 46px;
+  padding: .7rem;
+  border: 1px solid var(--review-line);
+  border-radius: .75rem;
+  background: #071122;
+  color: #f2f7ff;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+}
+#ai-review-host textarea {resize: vertical}
+#ai-review-host .small {color: #c9dcee}
+#ai-review-host textarea::placeholder {color: #a4b9d1}
+#ai-review-host :focus-visible {outline: 3px solid var(--review-accent); outline-offset: 3px}
+#ai-review-host [data-ai-prompt] {background: #10243b; color: #d0e7f7}
+#ai-review-host .info-feedback {
+  padding: .8rem 1rem;
+  line-height: 1.55;
+  background: #123036;
+  color: #d2f8f2;
+  border-radius: .75rem;
+}
+#ai-review-host .info-feedback:empty {display: none}
+#ai-review-host .info-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+#ai-review-host [data-ai-history] {margin: 1rem 0}
+#ai-review-host summary {
+  padding: .8rem 0;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--review-accent);
+}
+#ai-review-host details details {border-top: 1px solid var(--review-line)}
+#ai-review-host details details summary {font-size: .95rem; color: #c9dcee}
+#ai-review-host dl {margin: .5rem 0 1.2rem}
+#ai-review-host dt {font-size: .9rem; font-weight: 650; color: var(--review-accent)}
+#ai-review-host dd {margin: .3rem 0 .85rem; white-space: pre-wrap; line-height: 1.5}
+@media (max-width: 520px) {
+  #ai-review-host button {width: 100%; min-height: 44px}
+}

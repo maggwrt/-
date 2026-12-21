@@ -28,11 +28,11 @@ function boatScene(width, cargo, immersed, sinks, compact) {
     : '<path d="M' + x0 + ' ' + (bottom - depth) + ' V' + (bottom - 8) + ' Q' + x0 + ' ' + bottom + ' ' + (x0 + 8) + ' ' + bottom
     + ' H' + (x1 - 8) + ' Q' + x1 + ' ' + bottom + ' ' + x1 + ' ' + (bottom - 8) + ' V' + (bottom - depth)
     + '" fill="' + (sinks ? '#abd5db' : '#f6dfbd') + '" stroke="#914f38" stroke-width="6" stroke-linecap="round"/>';
-  const stack = compact ? '' : Array.from({ length: Math.ceil(cargo / 24) }, (_, i) =>
-    '<rect x="' + (x - 22 + (i % 3) * 15) + '" y="' + (bottom - 19 - Math.floor(i / 3) * 12) + '" width="13" height="12" rx="2" fill="#475872"/>').join('');
+  const stack = compact ? '' : Array.from({ length: Math.round(cargo / 10) }, (_, i) =>
+    '<rect x="' + (x - 20 + (i % 5) * 8) + '" y="' + (bottom - 9 - Math.floor(i / 5) * 6) + '" width="7" height="5" rx="1" fill="#475872"/>').join('');
   return SVG('Схема опыта с пластилином и водой',
     tag(420, 42, compact ? 'Кусок пластилина' : 'Поперечный разрез лодки')
-    + water(254, waterline, 332, 91) + hull + stack + tag(420, 235, sinks ? 'Тонет' : 'Держится на воде', sinks ? '#923c31' : '#226359')
+    + water(254, waterline, 332, 91) + hull + stack + tag(420, 235, sinks ? 'Тонет' : immersed===rimHeight ? 'На пределе' : 'Держится на воде', sinks ? '#923c31' : '#226359')
     + '<rect x="35" y="70" width="176" height="124" rx="17" fill="#fffdf5" stroke="#ddc999"/>'
     + tag(123, 108, 'Пластилин') + tag(123, 145, clayMass + ' г', '#914f38', 24)
     + tag(123, 172, 'масса постоянна', '#49615b', 14));
@@ -78,7 +78,7 @@ function raceScene(u, tA, tB) {
   const label2 = u === 0 ? 'лента стоит' : 'лента вниз';
   const timeLabel = finiteTimes.length ? 'Положение в момент первого финиша' : 'Никто не добрался до верха';
   return SVG('Два эскалатора одинаковой длины',
-    tag(320, 38, timeLabel) + render(35, 202, label, tA, 'А', '#a54832') + render(355, 202, label2, tB, 'Б', '#21637a'));
+    tag(320, 38, timeLabel) + render(35, 202, label, tA, 'А', '#21637a') + render(355, 202, label2, tB, 'Б', '#a54832'));
 }
 
 const materials = {

@@ -21,7 +21,7 @@ const ballPath = (velocity, angle) => {
   const duration = 2 * ySpeed / gEarth;
   const maxHeight = ySpeed ** 2 / (2 * gEarth);
   const distance = xSpeed * duration;
-  return { duration, maxHeight, distance, points: Array.from({ length: 41 }, (_, i) => {
+  return { duration, maxHeight, distance, velocity, points: Array.from({ length: 41 }, (_, i) => {
     const t = duration * i / 40;
     return [xSpeed * t, Math.max(0, ySpeed * t - gEarth * t * t / 2)];
   }) };
@@ -29,8 +29,9 @@ const ballPath = (velocity, angle) => {
 const ballScene = (data) => {
   const x0 = 45;
   const y0 = 224;
-  const sx = 530 / (22 ** 2 / gEarth);
-  const sy = 177 / (22 ** 2 / (2 * gEarth));
+  // Keep both axes on the same scale. Trials at the same speed share it.
+  const sx = 337 / (data.velocity ** 2 / gEarth);
+  const sy = sx;
   const coords = data.points.map(([x, y]) => [Math.round(x0 + sx * x), Math.round(y0 - sy * y)]);
   const d = 'M' + coords.map(pair => pair.join(' ')).join(' L');
   const end = coords.at(-1)[0];
@@ -41,9 +42,10 @@ const ballScene = (data) => {
     '<path d="' + d + '" fill="none" stroke="#226b68" stroke-width="3" stroke-dasharray="6 5"/>' +
     circle(x0, y0, 7, 'fill="#fff9de" stroke="#396f64" stroke-width="3"') +
     circle(end, y0, 5, 'fill="#b85628"') + animation +
-    label(45, 37, 'Вид сбоку · траектория') +
-    label(45, 253, 'Бросок', 'font-size="14"') +
-    (end > 145 ? label(end, 253, 'Приземление', 'text-anchor="middle"') : ''));
+    label(32, 32, 'Вид сбоку · траектория') +
+    label(605, 32, unit(data.distance,'м'), 'text-anchor="end"') +
+    label(24, 257, end === x0 ? 'Старт и приземление' : 'Старт') +
+    (end > x0 ? label(Math.max(end,108), 257, 'Приземление') : ''));
 };
 
 const pendulumScene = (length, mass, moon, period) => {
@@ -54,7 +56,7 @@ const pendulumScene = (length, mass, moon, period) => {
   const angle = 10;
   const animation = motionOK()
     ? '<animateTransform attributeName="transform" type="rotate" values="10 320 59;-10 320 59;10 320 59" dur="' + period.toFixed(3) +
-      's" repeatCount="indefinite" calcMode="spline" keySplines=".35 0 .65 1;.35 0 .65 1"/>' : '';
+      's" repeatCount="1" calcMode="spline" keySplines=".35 0 .65 1;.35 0 .65 1"/>' : '';
   return svg('Маятник: нить и груз', '<path d="M235 46h170v13H235z" fill="#527871"/>' +
     circle(cx, cy, 5, 'fill="#102f36"') +
     line(cx, cy, cx, cy + arm + 17, 'stroke="#79a59a" stroke-dasharray="5 6"') +
@@ -83,8 +85,8 @@ const shadowScene = (figure, screen, height) => {
     circle(originX, y, 15, 'fill="#ffc961" stroke="#b16726" stroke-width="2"') +
     '<rect x="' + (xF - 4) + '" y="' + (y - half) + '" width="8" height="' + 2 * half + '" rx="2" fill="#346f5e"/>' +
     label(63, 253, 'Лампа', 'text-anchor="middle"') +
-    label(xF, 253, 'Фигурка', 'text-anchor="middle"') +
-    label(xS + 9, 253, 'Стена', 'text-anchor="middle"'), '#f7f3e7');
+    label(xF, (xS-xF<68||xF-originX<80)?227:253, 'Фигурка', 'text-anchor="middle"') +
+    label(xS + 3, 253, 'Стена'), '#f7f3e7');
 };
 
 const rampScene = (h, distance, v0, time) => {
@@ -92,7 +94,7 @@ const rampScene = (h, distance, v0, time) => {
   const xB = 191;
   const xC = xB + 380 * distance / 80;
   const tableY = 201;
-  const yA = tableY - h * 5.3;
+  const yA = tableY - h * 23;
   const roller = motionOK() ? (() => {
     const rampTime = 0.6;
     const snapshots = [[0, xA, yA - 9], [rampTime, xB, tableY - 9]];
@@ -116,7 +118,7 @@ const rampScene = (h, distance, v0, time) => {
     line(xB, 207, xB, 219, 'stroke="#8e4d24" stroke-width="2"') +
     line(xC, 207, xC, 219, 'stroke="#8e4d24" stroke-width="2"') +
     circle(xC, tableY - 9, 8, 'fill="#fff9eb" stroke="#975029" stroke-width="2" stroke-dasharray="3 2"') + roller +
-    label(40, 35, 'Один и тот же шарик и стол') +
+    label(40, 35, 'Высота горки показана крупнее') +
     label(190, 239, 'Отсюда измеряем путь', 'text-anchor="middle"') +
     label(545, 266, 'Вид сбоку · схема', 'text-anchor="middle"'), '#ecf4ed');
 };

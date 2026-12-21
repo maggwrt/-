@@ -1,118 +1,214 @@
-const ns='http://www.w3.org/2000/svg';
-export function svgNode(tag,attrs={},text=''){
- const e=document.createElementNS(ns,tag);
- for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));
- if(text)e.textContent=text;
- return e;
+// SVG instruments share a plating and glass palette. Only one puzzle is mounted.
+const ns = 'http://www.w3.org/2000/svg';
+function node(tag, attrs, ...children) {
+  const item = document.createElementNS(ns, tag);
+  for (const [k,v] of Object.entries(attrs)) item.setAttribute(k, String(v));
+  item.append(...children);
+  return item;
 }
-const rect=(x,y,w,h,fill,rx=0)=>svgNode('rect',{x,y,width:w,height:h,fill,rx});
-const circle=(cx,cy,r,fill)=>svgNode('circle',{cx,cy,r,fill});
-const path=(d,fill,stroke,width=1)=>svgNode('path',{d,fill,stroke:stroke??'none','stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'});
-const g=(attrs,...children)=>{const n=svgNode('g',attrs);n.append(...children);return n;};
-export function screen(name,size='0 0 360 128'){
- const svg=svgNode('svg',{viewBox:size,role:'img','aria-label':name,class:'game-image'});
- return svg;
+const rect = (x,y,width,height,fill,rx=0) => node('rect',{x,y,width,height,fill,rx});
+const circle = (cx,cy,r,fill) => node('circle',{cx,cy,r,fill});
+const oval = (cx,cy,rx,ry,fill) => node('ellipse',{cx,cy,rx,ry,fill});
+const path = (d,fill='none',stroke='none',width=1) => node('path',{d,fill,stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'});
+const line = (d,color,width) => path(d,'none',color,width);
+const label = (x,y,text,fill='#dcecff',size=13) => node('text',{x,y,'text-anchor':'middle',fill,'font-size':size,'font-weight':700},String(text));
+const group = (attrs,...children) => node('g',attrs,...children);
+const at = (x,y,...children) => group({transform:'translate('+x+' '+y+')'},...children);
+const mint='#66f5da', amber='#ffbf73', ice='#a5d7ff', ink='#061325';
+const steel='url(#puzzle-steel)', edge='url(#puzzle-edge)', water='url(#puzzle-water)', gold='url(#puzzle-gold)';
+function gradient(id,colors) {
+  return node('linearGradient',{id:'puzzle-'+id,x1:'10%',y1:'0%',x2:'34%',y2:'100%'},
+    ...colors.map((color,i)=>node('stop',{offset:(100*i/(colors.length-1))+'%','stop-color':color})));
 }
-export function gameBot(){
- const head=rect(-12,-16,24,17,'#e8f4e3',6);
- return g({class:'game-robot-body'},
-  path('M0 -16v-6','none','#47866e',2.4),circle(0,-23,2,'#efc477'),
-  rect(-7,1,14,9,'#65aa90',4),head,rect(-9,-12,18,10,'#214749',4),
-  circle(-3.7,-8,1.3,'#c7f5ae'),circle(3.7,-8,1.3,'#c7f5ae'),
-  path('M-3 -5q3 2 6 0','none','#c7f5ae',.7));
+function screen(name,size='0 0 360 150') {
+  return node('svg',{viewBox:size,role:'img','aria-label':name,class:'game-image'},
+    node('defs',{},
+      gradient('steel',['#e4f2ff','#98bfd8','#567b9b','#355174']),
+      gradient('edge',['#4a6990','#243f61','#0e2440']),
+      gradient('water',['#4fdef0','#1b8cb7','#125580']),
+      gradient('gold',['#fff5b4','#ffc063','#bb561f'])));
 }
+
+export function reduced() {
+  return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+}
+
+function gameBot(){
+  return group({class:'game-robot-body'},
+    line('M0 -16v-8',ice,2),circle(0,-24,2.4,amber),rect(-17,-10,34,10,steel,4),
+    rect(-9,6,18,8,steel,4),circle(0,10,2,mint),rect(-14,-17,28,23,steel,8),
+    rect(-11,-14,22,16,ink,6),line('M-5 -9v3M5 -9v3',mint,2.6),line('M-2 -3q2 2 4 0',mint,1.3));
+}
+
 export function safeVisual(){
- const svg=screen('Сейф закрыт.','0 0 136 120');svg.classList.add('safe-image');
- const knob=g({},circle(0,0,14,'#2d6d5f'),circle(0,0,9,'#daf0c3'),path('M0 -5v5h5','none','#326153',2));
- knob.setAttribute('transform','translate(44 50)');
- const door=g({class:'safe-door'},
-  rect(29,23,78,59,'#81b5a6',6),rect(35,29,66,47,'#457f72',5),knob,
-  rect(63,40,32,20,'#153f3d',5),svgNode('text',{x:79,y:54,'text-anchor':'middle',fill:'#e5f9ac','font-size':11,'font-weight':800,'data-part':'lcd'},'••'));
- const badge=g({class:'safe-contents'},path('M54 48l14-10 14 10v19l-14 8-14-8z','#f0c66f'),path('M62 58l4 4 8-9','none','#6e5429',2.5));
- svg.append(rect(5,96,126,9,'#cadfcf',5),rect(16,12,104,82,'#1c4d48',13),
-  rect(23,18,90,68,'#376d61',9),rect(29,23,78,59,'#123835',6),badge,door);
- let timer;
- return {svg,tryCode(value,ok){
-  clearTimeout(timer);
-  svg.querySelector('[data-part=lcd]').textContent=value+'°';
-  if(ok){svg.dataset.state='open';svg.setAttribute('aria-label','Сейф открыт. Код '+value+'°.');}
-  else{
-   svg.dataset.state='wrong';svg.setAttribute('aria-label','Сейф закрыт: неверный код '+value+'°.');
-   timer=setTimeout(()=>{if(svg.isConnected&&svg.dataset.state==='wrong')delete svg.dataset.state;},360);
-  }
- },dispose(){clearTimeout(timer);}};
+  const svg=screen('Сейф закрыт.','0 0 194 155');
+  svg.classList.add('safe-image');
+  const knob=at(64,78,circle(0,0,29,ink),circle(0,0,27,steel),circle(0,0,24,edge));
+  for(let i=0;i<24;i++) knob.append(group({transform:'rotate('+(i*15)+')'},line('M0 -22v'+(i%3?2:4),i%3?ice:mint,1.1)));
+  knob.append(circle(0,0,15,steel),circle(0,0,13,edge),line('M0 -11v6',amber,3));
+  const lcd=label(132,82,'••',mint,16);
+  const door=group({class:'safe-door'},
+    rect(24,25,142,102,steel,12),rect(27,28,136,95,edge,10),
+    line('M40 30h108',ice,1),rect(104,60,55,33,steel,5),rect(105,61,53,30,ink,5),lcd,
+    line('M114 51h34','#7395ad',2),line('M114 101h34','#53738e',2),knob);
+  const badge=group({class:'safe-contents'},path('M74 62l23-14 23 14v27l-23 14-23-14z',gold,'#ffe9b7',2),
+    line('M86 75l7 7 15-16','#693614',4));
+  svg.append(oval(96,143,86,8,'#020a1799'),rect(28,124,27,17,steel,4),rect(136,124,27,17,steel,4),
+    rect(10,9,174,126,steel,20),rect(13,13,168,122,edge,19),rect(19,19,156,111,ink,16),
+    badge,door,rect(18,36,12,24,steel,4),rect(18,95,12,24,steel,4));
+  for (const y of [42,110]) svg.append(circle(173,y,3,'#9cc8ff'));
+  let timer;
+  return {svg,tryCode(value,ok) {
+    clearTimeout(timer);
+    lcd.textContent=value+'°';
+    svg.dataset.state=ok?'open':'wrong';
+    svg.setAttribute('aria-label',(ok?'Сейф открыт. Код ':'Сейф закрыт. Неверный код ')+value+'°.');
+    if (!ok) timer=setTimeout(()=>delete svg.dataset.state,360);
+  },dispose(){clearTimeout(timer);}};
 }
+
+export function cargoIcon(kind){
+  const symbol=kind==='battery'
+    ? line('M5 6h13v13H5z M9 3h5 M13 8l-3 5h4l-3 4','currentColor',1.8)
+    : line('M2 5l7-2 6 3 7-2v15l-7 2-6-3-7 2z M9 3v15 M15 6v15','currentColor',1.7);
+  return node('svg',{viewBox:'0 0 24 24',width:23,height:23,'aria-hidden':true},symbol);
+}
+
 export function boatVisual(){
- const svg=screen('Лодка на воде, без груза.');
- const deck=g({class:'boat-deck'},path('M73 56H287L263 89H98Z','#4a8979','#23584d',2.5),
-  path('M91 68H272M97 75H268','none','#b5d8a1',3));
- const battery=g({class:'boat-battery'},rect(130,29,47,26,'#edc16e',4),rect(144,25,17,5,'#3b5f55',2),path('M155 33l-7 10h7l-4 9 10-12h-8z','#775022'));
- const map=g({class:'boat-map'},rect(184,31,45,24,'#ecd4a7',4),path('M194 36l8 3 8-3 9 3v10l-9-3-8 3-8-3z','none','#46715f',1.8));
- deck.append(battery,map);
- svg.append(rect(0,0,360,128,'#e6f4ec',14),circle(299,25,12,'#efcf83'),
-  path('M0 81q65-12 120 0t120 0t120 0v47H0z','#9cd1cd'),deck,
-  path('M0 98q65-12 120 0t120 0t120 0v30H0z','#82bfbf'));
- return {svg,update(chosen,over,depart=false){
-  battery.dataset.visible=String(chosen.has('battery'));map.dataset.visible=String(chosen.has('map'));
-  svg.dataset.state=depart?'departed':over?'over':'ready';
-  svg.setAttribute('aria-label',depart?'Лодка отправилась с батареей и картой.':over?'Лодка просела под грузом.':'Лодка на воде. '+(chosen.size?'Ящиков на борту: '+chosen.size+'.':'Без груза.'));
- }};
+  const svg=screen('Лодка на воде, без груза.');
+  const battery=group({class:'boat-battery'},rect(125,40,47,29,gold,5),rect(140,35,17,5,steel,2),path('M152 43l-10 13h8l-5 10 12-14h-8z','#704021'));
+  const map=group({class:'boat-map'},rect(179,42,45,27,steel,4),line('M186 48l10 4 10-4 10 4v11l-10-4-10 4-10-4zM196 52v11M206 48v11',ink,2));
+  const deck=group({class:'boat-deck'},
+    line('M95 70V24',ice,3),path('M97 24l31 10-31 6z',mint),
+    battery,map,path('M63 68H296L255 107H99Z',edge,ice,2),
+    path('M67 71H290L277 82H78Z',steel),line('M105 94H239',mint,3),
+    circle(89,76,3,ink),circle(261,76,3,ink));
+  svg.append(circle(306,26,21,'#2c5079'),circle(311,23,20,'#142d4b'),
+    path('M0 94q60-8 120 0t120 0t120 0v41H0z','#144977'),
+    deck,path('M0 104q30-8 60 0t60 0t60 0t60 0t60 0t60 0v30Q332 140 270 138T120 142T0 131z',water),
+    line('M1 104q30-8 60 0t60 0t60 0t60 0t60 0t58 0','#a4f6fd',1.5),
+    line('M28 117h29m8 0h8M169 123h46m9 0h13M320 115h17',ice,1.8));
+  return {svg,update(chosen,over,depart=false){
+    battery.dataset.visible=String(chosen.has('battery'));
+    map.dataset.visible=String(chosen.has('map'));
+    svg.dataset.state=depart?'departed':over?'over':'ready';
+    svg.setAttribute('aria-label',depart?'Лодка отправилась с батареей и картой.':over?'Груз тяжелее проверенного.':'Лодка на воде. '+(chosen.size?[...chosen.values()].map(item=>item.label).join(', ')+'.':'Без груза.'));
+  }};
 }
+
 export function cupsVisual(){
- const svg=screen('Контрольный стакан.','0 0 340 117');
- function cup(x,temp,compare){
-  const water=rect(x+15,54,55,33,temp>=50?'#eeb570':'#90c9cf',4);
-  const c=g({class:compare?'game-cup-comparison':'game-cup-base'},
-   path('M'+(x+10)+' 36h65l-7 55h-51z','#f4f9ef','#5c8d86',2),water,
-   g({class:'cup-sugar'},rect(x+36,59,12,12,'#fff9e4',2),rect(x+47,69,9,10,'#fff6d6',2)));
-  if(temp>=50)c.append(path('M'+(x+31)+' 30q-5-8 1-15m14 15q-5-8 1-15','none','#a77549',2));
-  else c.append(path('M'+(x+34)+' 23h18m-9-9v18','none','#448e96',2));
-  return c;
- }
- return {svg,update(base,next,a,b){
-  svg.replaceChildren(rect(0,0,340,117,'#f8f2de',12),rect(24,92,292,5,'#cfb982',3),cup(next?48:128,base.temperature,false));
-  if(next)svg.append(cup(207,next.temperature,true),
-   svgNode('text',{x:90,y:108,'text-anchor':'middle',fill:'#30433b','font-size':12,'font-weight':700},String(a)),
-   svgNode('text',{x:249,y:108,'text-anchor':'middle',fill:'#30433b','font-size':12,'font-weight':700},String(b)));
-  svg.dataset.state=next?'compare':'base';
-  if(next){
-   const times=[a,b].map(x=>Number(String(x).split(' ')[0].replace(',','.')));
-   const max=Math.max(...times);
-   if(Number.isFinite(max)&&max>0)svg.querySelectorAll('.cup-sugar').forEach((el,i)=>el.style.setProperty('--sugar-time',(450+900*times[i]/max)+'ms'));
+  const svg=screen('Исходные условия.','0 0 360 166');
+  const defs=svg.firstElementChild;
+  function cup(x,spec,time) {
+    const hot=spec.temperature>=50;
+    const vessel=at(x,8,
+      oval(0,111,50,5,'#030d1caa'),
+      path('M-38 27L-31 101Q-31 113 31 107L38 27Z','#cceaff12',ice,1.75),
+      path('M-32 58L-27 101Q0 107 27 101L32 58Z',hot?gold:water),
+      oval(0,58,32,5,hot?'#ffdb93':'#81ecff'),
+      oval(0,27,38,5,'#c2e6ff35'),
+      line('M-38 27a38 5 0 1 0 76 0a38 5 0 1 0-76 0',ice,1.7),
+      line('M-31 37l4 44', '#eafaff8a',3),
+      line('M34 47h-9M33 59h-7M32 71h-9M31 83h-7',ink,1.7));
+    if (spec.mixing==='yes') vessel.append(line('M-9 85L32 5',steel,5),oval(-11,86,8,6,steel),line('M-18 71q15 8 34 1m-5-3 6 3-5 4',ink,1.5));
+    vessel.append(group({class:'cup-sugar'},rect(-15,84,14,14,'#fffefa',2),rect(3,87,11,11,'#e1f4ff',2)),
+      label(0,130,spec.temperature+' °C',hot?amber:ice,16));
+    if (time) vessel.append(label(0,149,time,'#f1f8ff',13));
+    return vessel;
   }
-  svg.setAttribute('aria-label',next?'Сравнение модели: '+a+' и '+b+'.':'Контрольный стакан: '+base.temperature+' °C.');
- }};
+  return {svg,update(base,next,a,b){
+    svg.replaceChildren(defs,cup(next?95:180,base,a));
+    if (next) svg.append(line('M154 81h50m-10-9 10 9-10 9',mint,2.5),cup(265,next,b));
+    svg.dataset.state=next?'compare':'base';
+    if(next){
+      const times=[a,b].map(x=>Number(String(x).split(' ')[0].replace(',','.')));
+      const max=Math.max(...times);
+      if(Number.isFinite(max)&&max>0)svg.querySelectorAll('.cup-sugar').forEach((el,i)=>el.style.setProperty('--sugar-time',(1400*times[i]/max)+'ms'));
+    }
+    svg.setAttribute('aria-label',next?'Сравнение модели. '+base.temperature+' °C — '+a+', '+next.temperature+' °C — '+b+'.':'Исходный стакан. '+base.temperature+' °C.');
+  }};
 }
-const cubes={wood:['#c9965f','#ad7747','#e7b779'],plastic:['#54a98d','#32796c','#86c8a9'],metal:['#a8c0c6','#789ea8','#c0d7de']};
+
+const cubes={wood:['#e7a25a','#9d552b','#ffdd8a'],plastic:['#54dec8','#128589','#adffee'],metal:['#a8c0df','#627ea3','#f1f9ff']};
 export function tankVisual(){
- const svg=screen('Кубик над водой.');
- const block=g({class:'tank-cube'},path('M-14 -7l14-8 15 8v17L0 18l-14-8z','#c9965f'),
-  path('M-14 -7L0 1l15-8L0-15z','#e7b779'),path('M0 1l15-8v17L0 18z','#ad7747'));
- const marker=g({transform:'translate(180 26)'},block);
- svg.append(rect(0,0,360,128,'#eafaef',14),rect(113,44,134,74,'#b7dfdd',10),
-  rect(120,63,120,49,'#87bfca',6),path('M120 63h120','none','#518f9d',2),
-  path('M17 76h62l-6 28H23z','#8dc5aa','#517962',2),
-  path('M281 76h62l-6 28h-50z','#dca572','#8c633e',2),
-  svgNode('text',{x:48,y:118,fill:'#315f4d','font-size':11,'font-weight':700,'text-anchor':'middle'},'Плавает'),
-  svgNode('text',{x:312,y:118,fill:'#704a27','font-size':11,'font-weight':700,'text-anchor':'middle'},'Тонет'),
-  marker,
-  path('M115 48v62q0 7 9 7h112q9 0 9-7V48','none','#5a8b86',2));
- return {svg,update(mat,state){
-  (cubes[mat]??cubes.wood).forEach((color,i)=>block.children[[0,2,1][i]].setAttribute('fill',color));
-  svg.dataset.state=state;
-  svg.setAttribute('aria-label',state==='float'?'Кубик плавает у поверхности.':state==='sink'?'Кубик опустился на дно.':state==='binFloat'?'Кубик в отсеке «Плавает».':state==='binSink'?'Кубик в отсеке «Тонет».':'Кубик над водой.');
- }};
+  const svg=screen('Кубик над водой.','0 0 360 165');
+  const block=group({class:'tank-cube'},path('M-16 -8l16-9 16 9v20L0 21l-16-9z'),
+    path('M0 1l16-9v20L0 21z'),path('M-16 -8L0 1l16-9L0-17z'));
+  const marker=at(180,23,block);
+  function bin(x,text,color) {
+    return at(x,97,path('M-37 -10h74l-6 38h-62z',edge,color,1.8),
+      line('M-21 7h42M-21 14h42',color,2),label(0,51,text,color,13));
+  }
+  svg.append(rect(107,49,146,101,'#bbf5ff10',10),
+    rect(114,77,132,66,water,4),line('M114 77h132','#b8efff',2),
+    bin(48,'Плавает',mint),bin(312,'Тонет',amber),marker,
+    rect(114,77,132,66,'#0e729a44',4),
+    line('M108 49v91q0 10 12 10h120q12 0 12-10V49M101 49h17M242 49h17',ice,3),
+    line('M245 87h-15m15 12h-8m8 12h-15m15 12h-8',ink,1.8));
+  return {svg,update(mat,state){
+    (cubes[mat]??cubes.wood).forEach((color,i)=>block.children[i].setAttribute('fill',color));
+    svg.dataset.state=state;
+    svg.dataset.material=mat;
+    svg.setAttribute('aria-label',state==='float'?'Кубик плавает у поверхности.':state==='sink'?'Кубик опустился на дно.':state==='binFloat'?'Кубик в отсеке «Плавает».':state==='binSink'?'Кубик в отсеке «Тонет».':'Кубик над водой.');
+  }};
 }
+
 export function pendulumVisual(){
- const svg=screen('Положение маятника: в центре.','0 0 300 105');
- const arm=g({transform:'translate(150 17)'},g({class:'pendulum-visual-arm'},path('M0 0v55','none','#42645f',3),circle(0,59,11,'#cc8450')));
- svg.append(rect(0,0,300,105,'#eaf3df',13),rect(116,12,68,7,'#5d927d',3),
-  path('M96 76q54 39 108 0','none','#a9c5a5',1.5),arm);
- return {svg,position(p){
-  arm.firstElementChild.setAttribute('transform','rotate('+({left:38,middle:0,right:-38}[p]??0)+')');
-  svg.setAttribute('aria-label','Положение маятника: '+({left:'слева',middle:'в центре',right:'справа'}[p]??'в центре')+'.');
- }};
+  const svg=screen('Положение маятника в центре.','0 0 320 147');
+  const arm=group({class:'pendulum-visual-arm'},line('M0 0v85',ice,2.5),
+    circle(0,90,16,gold),circle(-4,85,5,'#fff4c7'),circle(0,0,6,steel),circle(0,0,3,ink));
+  svg.append(rect(109,7,102,14,steel,5),rect(134,11,52,15,edge,5),
+    line('M86 78Q160 164 234 78','#48678a',2));
+  for (const degrees of [40,0,-40]){
+    const guide=line('M0 0v90','#537197',1.2);
+    guide.setAttribute('stroke-dasharray','3 5');
+    svg.append(at(160,21,group({transform:'rotate('+degrees+')'},guide,circle(0,90,12,'#325274'))));
+  }
+  svg.append(at(160,21,arm));
+  return {svg,position(p){
+    arm.style.transform='rotate('+({left:40,middle:0,right:-40}[p]??0)+'deg)';
+    svg.setAttribute('aria-label','Положение маятника '+({left:'слева',middle:'в центре',right:'справа'}[p]??'в центре')+'.');
+  }};
 }
-export function reduced(){
- return Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+export function mazeVisual(blocked) {
+  const desc='Два ряда по три клетки. Старт внизу слева, выход внизу справа. Между рядами можно перейти слева и справа. ';
+  const svg=screen(desc+(blocked?'Нижняя средняя клетка закрыта.':'Оба ряда открыты.'),'0 0 360 166');
+  const x=[54,180,306], y=[42,124];
+  const top='M54 124V42H306V124', bottom='M54 124H306';
+  svg.append(line(top,edge,24),line(bottom,edge,24),line(top,'#487295',2),line(bottom,blocked?'#c16f50':'#487295',2));
+  for(const px of x) for(const py of y) svg.append(at(px,py,circle(0,0,21,steel),circle(0,0,19,edge),circle(0,0,7,'#86a8c4')));
+  if (blocked) svg.append(at(180,124,circle(0,0,21,'#fd936b'),circle(0,0,18,'#5c2631'),line('M-7 -7l14 14m0-14L-7 7','#ffb18a',4)));
+  svg.append(at(306,124,circle(0,0,22,mint),circle(0,0,19,'#155358'),line('M-7 12V-12l16 6-16 6',mint,3)));
+  const trail=node('polyline',{points:'54,124',fill:'none',stroke:amber,'stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});
+  const bot=group({class:'maze-bot'},gameBot());
+  svg.append(trail,bot);
+  function paint([col,row],path){
+    bot.style.transform='translate('+x[col]+'px,'+y[row]+'px)';
+    trail.setAttribute('points',path.map(([px,py])=>x[px]+','+y[py]).join(' '));
+  }
+  paint([0,1],[[0,1]]);
+  return {svg,paint};
+}
+
+export function rulerVisual(){
+  const svg=screen('Линейка от 0 до 90 сантиметров, деления через 10 сантиметров.','0 0 360 113');
+  const xpos=cm=>18+324*(cm/90);
+  svg.append(rect(1,56,358,53,edge,9),line('M18 57H342',ice,3));
+  for(let mark=0;mark<=90;mark+=2){
+    svg.append(line('M'+xpos(mark)+' 58v'+(mark%10?8:18),mark%10?'#7898bb':ice,mark%10?1:2));
+    if(! (mark%10)) svg.append(label(xpos(mark),97,mark,'#eff8ff',14));
+  }
+  function place(index,distance,mark){
+    const x=xpos(mark);
+    const color=index?amber:mint;
+    const pin=at(x,0,group({class:'ruler-pin','data-flag':index+1},
+      line('M0 8V56',color,2.4),path(x>300?'M0 8l-22 9 22 9Z':'M0 8l22 9-22 9Z',color)));
+    const ball=circle(xpos(distance),47,8,color);
+    ball.classList.add('ruler-ball');
+    ball.style.setProperty('--roll-from',-(xpos(distance)-xpos(0))+'px');
+    svg.append(ball,pin);
+    svg.setAttribute('aria-label',svg.getAttribute('aria-label')+' Флажок '+(index+1)+' на '+mark+' см.');
+  }
+  return {svg,place};
 }
