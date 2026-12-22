@@ -64,15 +64,18 @@ async function menu(page, selector) {
 
 async function intro(page) {
   await page.locator('#home-view [data-lore-action="intro"]:visible').first().click();
-  const next = page.locator('#luma-lore-intro-form [type="submit"]');
-  await next.click();
-  assert(await page.locator('#luma-lore-decode-status').textContent(), 'incorrect selection needs feedback');
-  await page.locator('#luma-lore-decode').selectOption('-3');
+  const contact = page.locator('#luma-lore-intro');
+  const press = (key) => contact.locator('[data-contact="' + key + '"]').click();
+  const left = contact.locator('[data-shift="-1"]');
+  for (let i = 0; i < 3; i++) await left.click();
   assert.equal(await page.locator('#luma-lore-decoded').textContent(), 'КАРТА');
-  for (let i = 0; i < 3; i++) await next.click();
+  await press('answer');
+  await contact.locator('[data-choice="loss"]').click();
+  await contact.locator('[data-choice="test"]').click();
+  await press('name');
   await page.locator('#luma-lore-team').fill(team);
-  await next.click();
-  await next.click();
+  await press('ready');
+  await press('map');
 }
 
 async function experiment(page, mode, id, preset) {

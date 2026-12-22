@@ -1,5 +1,7 @@
 /** Story layer for Zov Zemli. Native dialogs, local journal and opt-in audio. */
 import { stationLore, stationOrder, coreStations } from "./station-lore.js?v=dual-mission-1";
+import { createContact } from './contact.js?v=first-contact-1';
+export { shiftSignal } from './contact.js?v=first-contact-1';
 import { facePaths } from './luma-face.js?v=luma-1';
 // Every inline SVG needs its own gradient IDs (several portraits can be on the page).
 let portraitId = 0;
@@ -56,36 +58,15 @@ export function portrait(awake = true, expression = 'curious') {
     </g>
   </svg>`;
 }
-const introMoods=['sleepy','surprised','thinking','curious','happy'];
-
-const decoderAlphabet = 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
-const decoderWord = 'КАРТА';
-const decoderKey = 3;
-export function shiftSignal(text, shift) {
-  return Array.from(text.toUpperCase(), letter => {
-    const index = decoderAlphabet.indexOf(letter);
-    if (index < 0) return letter;
-    const length = decoderAlphabet.length;
-    return decoderAlphabet[((index + shift) % length + length) % length];
-  }).join('');
-}
-const decoderCipher = shiftSignal(decoderWord, decoderKey);
-
 export function createLore({ state, save, onMission, getHeroScene = () => null, pauseLab = () => {}, announce = () => {} }) {
   if (!state || typeof state !== 'object') throw new TypeError('createLore needs a state object');
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const short = (value, limit = 600) => typeof value === 'string' ? value.slice(0, limit) : '';
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
   const story = record(state.story) ? state.story : {};
   state.story = story;
   story.introSeen = story.introSeen === true;
   story.sound = story.sound === true;
   let disposed = false;
-  let introIndex = 0;
-  let decoderShift = 0;
-  let hasStartedIntro = false;
-  let introReplay = false;
-  let draftTeam = short(state.team, 50);
   let diaryEntry = '00';
   let context;
   let soundBusy = false;
@@ -94,7 +75,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   const $ = (selector, root = document) => root.querySelector(selector);
   const introDialog = document.createElement('dialog');
   introDialog.id = `${uid}-intro`;
-  introDialog.className = 'lore-dialog lore-intro';
+  introDialog.className = 'lore-intro';
   introDialog.setAttribute('aria-labelledby', `${uid}-intro-title`);
   const diaryDialog = document.createElement('dialog');
   diaryDialog.id = `${uid}-diary`;
@@ -124,123 +105,15 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
   }
-  function focusIntroTitle() {
-    $(`#${uid}-intro-title`, introDialog)?.focus({preventScroll:true});
-  }
-  const titles = [
-    'Расшифруйте сигнал',
-    'Слышите меня?',
-    'Как вернуть страницы?',
-    'Как вас записать?',
-    'К полёту готовы!'
-  ];
-  function introContent() {
-    switch (introIndex) {
-      case 0:
-        return `<p>При отправке каждую букву сдвинули на <strong>3 шага вперёд</strong> по алфавиту без «Ё». Выберите сдвиг, который вернёт буквы на место.</p>
-          <div class="lore-decoder">
-            <div>Сигнал <b>${decoderCipher}</b></div>
-            <label for="${uid}-decode">Сдвиг
-              <select id="${uid}-decode" aria-describedby="${uid}-decode-help ${uid}-decode-status">
-                ${[-4,-3,-2,-1,0,1,2,3,4].map(n => `<option value="${n}" ${n===decoderShift?'selected':''}>${n>0?'+'+n:n<0?'−'+Math.abs(n):'0'}</option>`).join('')}
-              </select>
-            </label>
-            <div>Результат <output id="${uid}-decoded" for="${uid}-decode" aria-label="Результат" aria-live="polite">${shiftSignal(decoderCipher,decoderShift)}</output></div>
-          </div>
-          <p class="lore-small" id="${uid}-decode-help">Сдвиг на −1 заменяет «Б» на «А», а «А» на «Я».</p>
-          <p id="${uid}-decode-status" class="lore-warning" role="status"></p>`;
-      case 1:
-        return `<p>Это ЛУМА, робот-исследователь! Вы прочитали слово «КАРТА» и восстановили связь с Землёй.</p>
-          <p>После сбоя карта уцелела, а записи опытов пропали. У меня остались одни догадки. Поможете их проверить и собрать атлас заново?</p>`;
-      case 2:
-        return `<p>На карте семь основных станций и одна дополнительная. Начните с любой.</p>
-          <ol class="lore-steps">
-            <li><strong>Опыт.</strong> Сделайте прогноз и запустите модель. Измените одно условие и повторите опыт.</li>
-            <li><strong>Журнал.</strong> Сравните результаты, обсудите их и сохраните вывод в атлас.</li>
-            <li><strong>Игра.</strong> Решите задачу по информатике вместе со мной.</li>
-          </ol>`;
-      case 3:
-        return `<p>Договоритесь, кто предложит прогноз, кто проведёт опыт, кто сравнит данные и кто объяснит общий вывод. На следующей станции поменяйтесь ролями.</p>
-          <label class="lore-field" for="${uid}-team">Название команды <span>· по желанию</span>
-            <input id="${uid}-team" name="team" maxlength="50" autocomplete="off" value="${esc(draftTeam)}" placeholder="Например, Искатели сигналов" aria-describedby="${uid}-team-help">
-          </label>
-          <p class="lore-small" id="${uid}-team-help">Не указывайте имён, фамилий и других личных данных. Название сохранится в этом браузере.</p>`;
-      default:
-        return `<p>Команда «${esc(short(state.team,50) || 'Исследователи')}», откройте карту и выберите станцию. Советую начать с № 01. Проверим, как далеко полетит мяч!</p>
-          <p>Когда вы сохраните вывод в атласе, я расскажу в дневнике, как он помог экспедиции.</p>`;
+  const contact = createContact({
+    dialog:introDialog,state,persist,hasSaved,showDialog,playCue,syncSoundButtons,
+    finish(){
+      syncHero();
+      getHeroScene()?.greet();
+      try { onMission?.(); } catch (_) { announce('Выберите задание в экспедиции.'); }
     }
-  }
-  function renderIntro({ focus = true } = {}) {
-    if (disposed) return;
-    const label = introIndex === 0 ? 'Установить связь' : introIndex === 4 ? 'К карте' : 'Продолжить';
-    introDialog.innerHTML = `
-      <div class="lore-dialog-top">
-        <span class="lore-eyebrow">${introReplay?'Повтор знакомства':'Первый контакт'} · ${introIndex+1} из ${titles.length}</span>
-        <div class="lore-progress" aria-hidden="true">${titles.map((_,i)=>`<span class="${i===introIndex?'is-current':i<introIndex?'is-done':''}"></span>`).join('')}</div>
-        <button type="button" class="lore-close" data-lore-internal="close-intro" aria-label="Закрыть знакомство">×</button>
-      </div>
-      <form id="${uid}-intro-form">
-        <div class="lore-intro-grid">
-          <div class="lore-terminal ${introIndex===0?'is-offline':''}">
-            <span class="lore-terminal-status">${introIndex===0?'Ожидание связи':'ЛУМА · на связи'}</span>
-            ${portrait(introIndex>0,introMoods[introIndex])}
-          </div>
-          <div class="lore-intro-copy">
-            <h2 id="${uid}-intro-title" tabindex="-1">${titles[introIndex]}</h2>
-            ${introContent()}
-          </div>
-        </div>
-        <div class="lore-actions">
-          <div>
-            ${introIndex>0?'<button type="button" class="lore-secondary" data-lore-internal="back">Назад</button>':''}
-            <button type="submit" class="lore-primary">${label} <span aria-hidden="true">→</span></button>
-          </div>
-          ${introIndex<4?`<button type="button" class="lore-text-button" data-lore-internal="skip">${introReplay?'К карте без повтора':'Пропустить знакомство'}</button>`:''}
-        </div>
-      </form>`;
-    $(`#${uid}-intro-form`,introDialog).addEventListener('submit',event => {event.preventDefault();nextIntro();});
-    $(`#${uid}-decode`,introDialog)?.addEventListener('change',event=>{
-      decoderShift=Number(event.target.value);
-      $(`#${uid}-decoded`,introDialog).textContent=shiftSignal(decoderCipher,decoderShift);
-      $(`#${uid}-decode-status`,introDialog).textContent='';
-    });
-    $(`#${uid}-team`,introDialog)?.addEventListener('input',event => {draftTeam=event.target.value.slice(0,50);});
-    introDialog.scrollTop=0;
-    if (focus) focusIntroTitle();
-  }
-  function captureTeam() {
-    const input = $(`#${uid}-team`,introDialog);
-    if (input && introDialog.open) {
-      draftTeam = input.value.slice(0,50);
-      state.team = draftTeam.trim();
-      persist();
-    }
-  }
-  function nextIntro() {
-    if(introIndex===0 && shiftSignal(decoderCipher,decoderShift)!==decoderWord){
-      $(`#${uid}-decode-status`,introDialog).textContent='Пока не получилось. От «Н» отсчитайте три буквы назад. Какая будет первой?';
-      $(`#${uid}-decode`,introDialog)?.focus();
-      return;
-    }
-    captureTeam();
-    if (introIndex === 4) { finishIntro(); return; }
-    introIndex += 1;
-    if (introIndex===1) playCue('startup');
-    renderIntro();
-  }
-  function finishIntro() {
-    captureTeam(); story.introSeen = true; persist();
-    introDialog.close(); syncHero();
-    getHeroScene()?.greet();
-    try { onMission?.(); } catch (_) { announce('Выберите задание в экспедиции.'); }
-  }
-  function startIntro({replay=false}={}) {
-    if (disposed) return;
-    if (replay || story.introSeen || !hasStartedIntro) {introIndex=0;decoderShift=0;}
-    hasStartedIntro=true; introReplay=Boolean(replay || story.introSeen);
-    draftTeam=short(state.team,50);
-    renderIntro({focus:false});showDialog(introDialog);focusIntroTitle();syncHero();
-  }
+  });
+  const startIntro = contact.open;
 
   const chapterId = id => String(id).padStart(2,'0');
   function diaryEntries() {
@@ -323,7 +196,6 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   });
   function openDiary(id) {
     if(disposed)return;
-    captureTeam();
     diaryEntry=Number(id)&&hasSaved(Number(id))?chapterId(Number(id)):restored()?'✓':'00';
     renderDiary();showDialog(diaryDialog);
     $(`#${uid}-diary-title`,diaryDialog)?.focus({preventScroll:true});
@@ -352,7 +224,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   }
   function playCue(name){
     if(disposed||!effectiveSound())return false;
-    const notes={startup:[392,523.25,659.25],decoded:[659.25,783.99],checkpoint:[523.25,659.25],signal:[392,523.25,659.25,783.99]}[name];
+    const notes={seek:[293.66],tune:[392],near:[493.88],incoming:[329.63,246.94],reply:[523.25,659.25],startup:[392,523.25,659.25],decoded:[659.25,783.99],checkpoint:[523.25,659.25],signal:[392,523.25,659.25,783.99]}[name];
     if(!notes)return false;
     try{
       const now=context.currentTime;
@@ -391,10 +263,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     else if(action==='diary'){event.preventDefault();openDiary(target.dataset.loreStation);}
     else if(action==='sound'){event.preventDefault();toggleSound();}
     const internal=target.dataset.loreInternal;
-    if(internal==='close-intro'){captureTeam();introDialog.close();}
-    else if(internal==='close-diary')diaryDialog.close();
-    else if(internal==='skip')finishIntro();
-    else if(internal==='back'){captureTeam();introIndex=Math.max(0,introIndex-1);renderIntro();syncHero();}
+    if(internal==='close-diary')diaryDialog.close();
   }
   async function visibilityHandler(){
     if(!context||disposed)return;
@@ -404,15 +273,13 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     }catch(_){}
     syncSoundButtons();
   }
-  function introCancel(){captureTeam();}
   document.addEventListener('click',clickHandler);
   document.addEventListener('visibilitychange',visibilityHandler);
-  introDialog.addEventListener('cancel',introCancel);
   introDialog.addEventListener('close',syncHero);
   function dispose(){
     if(disposed)return;disposed=true;
     document.removeEventListener('click',clickHandler);document.removeEventListener('visibilitychange',visibilityHandler);
-    introDialog.removeEventListener('cancel',introCancel);introDialog.removeEventListener('close',syncHero);
+    contact.dispose();introDialog.removeEventListener('close',syncHero);
     if(introDialog.open)introDialog.close();if(diaryDialog.open)diaryDialog.close();
     introDialog.remove();diaryDialog.remove();stopSounds();
     if(context&&context.state!=='closed')context.close().catch(()=>{});

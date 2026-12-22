@@ -1,7 +1,7 @@
 import { sky, plotRoute, components, questions, stationNames, glyph } from './orbit-ui.js?v=orbit-1';
 import { experimentView, journalView, readings, comparison, modelView } from './station-view.js?v=orbit-1';
 import { quests } from './quest.js?v=orbit-1';
-import { createLore, portrait } from './lore.js?v=orbit-1';
+import { createLore, portrait } from './lore.js?v=first-contact-1';
 import { motionPuzzles } from './puzzles-motion.js?v=orbit-1';
 import { materialsPuzzles } from './puzzles-materials.js?v=orbit-1';
 import { shadowPuzzles } from './puzzles-shadow.js?v=orbit-1';
