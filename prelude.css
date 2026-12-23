@@ -1,0 +1,412 @@
+/* A full-bleed illustrated panel beside the narration. */
+.is-comic {
+  --sky: linear-gradient(170deg, #112859 10%, #fb9769 58%, #073063 79%);
+  --ink: #ffbf78;
+}
+.is-comic[data-scene='2045'] {
+  --sky: radial-gradient(ellipse at 57% 49%, #287f9e, #143c67 46%, #081c47 82%);
+  --ink: var(--mint);
+}
+.is-comic[data-scene='2048'] {
+  --sky: linear-gradient(164deg, #121744 10%, #7c609f 37%, #ff9888 61%, #0a193c 80%);
+  --ink: #ffb5a8;
+}
+.lore-intro.lore-intro.is-comic[data-scene] .contact-ticks,
+.is-comic .contact-robot,
+.is-comic .contact-view::before {
+  display: none;
+}
+.is-comic .contact-view::after {
+  background: radial-gradient(ellipse at 33% 48%, #19416b55, transparent 65%);
+}
+.is-comic .contact-frame {
+  background: linear-gradient(115deg, transparent 39%, #15376a44);
+}
+.is-comic .contact-body {
+  grid-template-columns: 45% 55%;
+}
+.is-comic .contact-art {
+  grid-area: 1/2;
+}
+.is-comic .contact-copy {
+  grid-area: 1/1;
+  padding: 20px 0 20px 6vw;
+}
+.is-comic .contact-shot {
+  max-width: 665px;
+  animation: comic-fade 0.42s ease-out both;
+}
+.is-comic .contact-shot h2 {
+  font-size: clamp(30px, min(3.25vw, 6.3vh), 68px);
+  margin: 16px 0;
+}
+.is-comic .contact-kicker {
+  color: var(--ink);
+}
+.comic-year {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 0.19em;
+  font: 800 clamp(76px, min(8.25vw, 15vh), 170px)/1 var(--display);
+  letter-spacing: -0.07em;
+}
+.is-comic .contact-line {
+  max-width: 33em;
+  text-wrap: pretty;
+}
+.is-comic .contact-overlay {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  display: grid;
+  place-items: center;
+}
+.comic-art {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 106dvh);
+  aspect-ratio: 1.25;
+  background: var(--sky);
+  clip-path: polygon(13% 4%, 100% 0, 100% 94%, 0 100%);
+  animation: comic-enter 0.62s cubic-bezier(0.17, 0.78, 0.26, 1) both;
+}
+.comic-art::before,
+.comic-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.comic-art::before {
+  background: radial-gradient(#020d36 1px, transparent 1.6px) 0 0 / 6px 6px;
+  opacity: 0.45;
+  mask-image: linear-gradient(145deg, #000, transparent 53%, #000);
+}
+.comic-art::after {
+  background: repeating-conic-gradient(from 20deg at 58% 56%, #fff7 0 0.34deg, transparent 0.4deg 4deg);
+  mask-image: radial-gradient(ellipse, transparent 53%, #0009);
+}
+.comic-art svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+}
+.comic-bubble {
+  position: absolute;
+  top: 10%;
+  left: 19%;
+  background: #fff9e9;
+  color: #0a1836;
+  padding: 0.8em 1.1em;
+  max-width: 48%;
+  text-align: center;
+  text-wrap: balance;
+  border: 3px solid #101b3a;
+  box-shadow: -4px 5px #081735;
+  border-radius: 2em;
+  rotate: -4deg;
+  font:
+    750 clamp(16px, min(1.55vw, 2.95vh), 31px)/1.24 Manrope,
+    sans-serif;
+  animation: comic-pop 0.48s 0.4s ease-out both;
+}
+.comic-bubble::after {
+  content: '';
+  position: absolute;
+  width: 1.55em;
+  height: 1.32em;
+  background: inherit;
+  top: 97%;
+  left: 70%;
+  clip-path: polygon(0 0, 69% 0, 100% 100%);
+}
+[data-scene='2045'] .comic-bubble {
+  max-width: 41%;
+  left: 15%;
+}
+.comic-track {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  width: min(100%, 445px);
+  margin-bottom: 6px;
+}
+.comic-track::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 30px;
+  right: 30px;
+  height: 3px;
+  background: linear-gradient(to right, var(--mint) var(--elapsed), #456483 var(--elapsed));
+}
+.comic-track button {
+  position: relative;
+  width: 60px;
+  height: 56px;
+  color: #bed0e9;
+  font: 500 15px/1.2 var(--mono);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 12px;
+}
+.comic-track button::before {
+  content: '';
+  height: 13px;
+  width: 13px;
+  border-radius: 50%;
+  margin-top: 6px;
+  background: #071327;
+  border: 2px solid currentColor;
+}
+.comic-track .read {
+  color: var(--mint);
+}
+.comic-track .read::before {
+  background: currentColor;
+}
+.comic-track button:is(:hover, [aria-current])::before {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+  box-shadow: 0 0 17px currentColor;
+}
+.comic-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+.comic-buttons .contact-text {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.comic-ship {
+  animation: comic-rock 4s ease-in-out infinite alternate;
+  transform-origin: 369px 340px;
+}
+.comic-swell {
+  animation: comic-wave 3.3s ease-in-out infinite alternate;
+}
+.comic-wind {
+  animation: comic-gust 3.4s ease-out infinite;
+}
+.comic-ink,
+.comic-route {
+  stroke-dasharray: 1;
+  animation: comic-draw 1.35s 0.5s ease-out both;
+}
+.comic-luma {
+  animation: comic-float 3s ease-in-out alternate infinite;
+}
+.comic-mail {
+  animation: comic-delivery 1.8s ease-out both;
+}
+@keyframes comic-enter {
+  from {
+    opacity: 0;
+    translate: 8% 0;
+  }
+}
+@keyframes comic-fade {
+  from {
+    opacity: 0.1;
+    translate: 0 10px;
+  }
+}
+@keyframes comic-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes comic-rock {
+  from {
+    transform: rotate(6deg);
+  }
+  to {
+    transform: translateY(-16px) rotate(-3deg);
+  }
+}
+@keyframes comic-wave {
+  to {
+    transform: translate(-25px, 12px);
+  }
+}
+@keyframes comic-gust {
+  0% {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}
+@keyframes comic-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes comic-float {
+  to {
+    transform: translateY(-18px);
+  }
+}
+@keyframes comic-delivery {
+  from {
+    opacity: 0;
+    transform: translate(-180px, 100px) scale(0.3);
+  }
+}
+@media (max-width: 1000px) {
+  .is-comic .contact-copy {
+    padding-inline: 4vw 0;
+  }
+  .comic-buttons {
+    gap: 4px 13px;
+  }
+  .comic-buttons .contact-primary {
+    padding-inline: 16px;
+    font-size: 15px;
+  }
+  .comic-buttons .contact-text {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) and (min-height: 521px), (max-width: 549px) {
+  .is-comic .contact-art {
+    height: clamp(202px, 34dvh, 410px);
+  }
+  .is-comic .contact-copy {
+    padding: 14px var(--inset) 4px;
+  }
+  .is-comic .contact-shot h2 {
+    font-size: clamp(22px, 6vw, 32px);
+    margin: 9px 0 12px;
+  }
+  .comic-year {
+    font-size: clamp(38px, 6.2dvh, 62px);
+  }
+  .comic-art {
+    width: min(100%, 45dvh);
+    clip-path: polygon(0 4%, 100% 0, 100% 95%, 0 100%);
+  }
+  .comic-bubble {
+    font-size: clamp(13px, 3.5vw, 18px);
+    left: 5%;
+    padding: 0.65em 0.85em;
+    border-width: 2px;
+  }
+  [data-scene='2045'] .comic-bubble {
+    left: 4%;
+    max-width: 47%;
+  }
+  .is-comic .contact-responses {
+    margin-top: 14px;
+    gap: 4px;
+  }
+  .comic-track {
+    margin: 0;
+  }
+  .comic-buttons .contact-primary {
+    width: auto;
+    flex: 1;
+    min-height: 46px;
+    font-size: 14px;
+    padding: 10px 8px;
+    gap: 4px;
+  }
+}
+@media (max-height: 700px) and (max-width: 549px) {
+  .is-comic .contact-art {
+    height: 31dvh;
+  }
+  .comic-art {
+    width: 41dvh;
+  }
+  .is-comic .contact-kicker {
+    display: none;
+  }
+  .comic-year {
+    display: inline;
+    font-size: 21px;
+    margin-right: 4px;
+    letter-spacing: -0.055em;
+  }
+  .is-comic .contact-shot h2 {
+    font-size: 19px;
+    margin: 3px 0 8px;
+  }
+  .is-comic .contact-responses {
+    margin-top: 9px;
+  }
+  .is-comic .contact-bottom {
+    min-height: 40px;
+    padding: 0 0 3px;
+  }
+  .is-comic .contact-top {
+    padding: 7px 0 1px;
+  }
+  .is-comic .comic-track button {
+    height: 47px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .is-comic .contact-copy {
+    padding-top: 10px;
+  }
+  .is-comic .contact-line {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .comic-bubble {
+    font-size: 12px;
+    padding: 0.46em 0.65em;
+  }
+  .comic-buttons {
+    gap: 4px 8px;
+  }
+  .comic-buttons .contact-primary {
+    font-size: 13px;
+  }
+  .comic-buttons .contact-text {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) and (min-width: 550px) {
+  .is-comic .contact-copy {
+    padding: 8px 0 8px 16px;
+  }
+  .is-comic .contact-shot h2 {
+    font-size: 22px;
+    margin: 6px 0;
+  }
+  .comic-year {
+    font-size: 34px;
+  }
+  .is-comic .contact-responses {
+    margin-top: 8px;
+    gap: 2px;
+  }
+  .comic-art {
+    width: min(100%, 90dvh);
+  }
+  .comic-bubble {
+    font-size: 12px;
+    padding: 0.46em 0.65em;
+  }
+  .comic-buttons .contact-primary {
+    width: auto;
+    min-height: 36px;
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .comic-track {
+    margin-bottom: 0;
+  }
+}

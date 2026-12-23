@@ -1,7 +1,7 @@
 import { sky, plotRoute, components, questions, stationNames, glyph } from './orbit-ui.js?v=orbit-1';
 import { experimentView, journalView, readings, comparison, modelView } from './station-view.js?v=orbit-1';
 import { quests } from './quest.js?v=orbit-1';
-import { createLore, portrait } from './lore.js?v=club-1';
+import { createLore, portrait } from './lore.js?v=comic-1';
 import { motionPuzzles } from './puzzles-motion.js?v=orbit-1';
 import { materialsPuzzles } from './puzzles-materials.js?v=orbit-1';
 import { shadowPuzzles } from './puzzles-shadow.js?v=orbit-1';
@@ -245,6 +245,9 @@ function destination() {
   if (place === 'finale' && restored()) return { page: 'finale', label: 'Финал экспедиции' };
   if (place !== 'route' && contact && !introSeen) {
     const scenes = new Map([
+      ['2038', 'Шторм по кнопке'],
+      ['2045', 'Записи ЛУМЫ'],
+      ['2048', 'Письмо для вас'],
       ['school', 'Приглашение'],
       ['origin', 'Земля 2.0'],
       ['labs', 'Лаборатории'],

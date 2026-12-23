@@ -1,7 +1,7 @@
 /** Story layer for Zov Zemli. Native dialogs, local journal and opt-in audio. */
 import { stationLore, stationOrder, coreStations } from "./station-lore.js?v=dual-mission-1";
-import { createContact } from './contact.js?v=club-1';
-export { shiftSignal } from './contact.js?v=club-1';
+import { createContact } from './contact.js?v=comic-1';
+export { shiftSignal } from './contact.js?v=comic-1';
 import { facePaths } from './luma-face.js?v=luma-1';
 // Every inline SVG needs its own gradient IDs (several portraits can be on the page).
 let portraitId = 0;

@@ -104,6 +104,16 @@ async function firstContact(page) {
   }
   assert.equal(await page.textContent('#hero-cta'), 'Начать экспедицию');
   await enter(trigger);
+  await checkScene(page, '2038');
+  await page.keyboard.press('ArrowRight');
+  await checkScene(page, '2045');
+  await page.keyboard.press('ArrowLeft');
+  await checkScene(page, '2038');
+  for (const year of ['2038', '2045', '2048']) {
+    assert.equal(await page.getAttribute('.comic-track [aria-current]', 'data-year'), year);
+    await enter(control('advance'));
+  }
+  await checkScene(page, 'school');
   await enter(control('name'));
   const team = 'Орбита <6> & ЛУМА';
   await page.fill('#luma-lore-team', '  ' + team + '  ');
@@ -138,6 +148,8 @@ async function firstContact(page) {
   // Replay through the diary. Both openings share the expedition's opt-in sound control.
   await page.click('#site-header [data-lore-action="diary"]');
   await page.click('.lore-diary [data-lore-action="intro"]');
+  await checkScene(page, '2038');
+  await page.click(control('invite'));
   await opening(page);
   await checkScene(page, 'signal');
   assert.equal(await word(page), 'НГУХГ');
@@ -170,6 +182,16 @@ async function firstContact(page) {
 async function assistedContact(page) {
   const tap = (selector) => page.locator(selector).tap();
   await tap(trigger);
+  await tap('[data-year="2045"]');
+  await checkScene(page, '2045');
+  await page.reload();
+  await tap(trigger);
+  await checkScene(page, '2045');
+  await tap('[data-year="2048"]');
+  await tap(control('advance'));
+  await tap(control('back'));
+  await checkScene(page, '2048');
+  await tap(control('advance'));
   await tap('[data-callsign="Орион"]');
   await page.reload();
   await tap(trigger);
@@ -227,7 +249,8 @@ async function assistedContact(page) {
   assert.equal(await page.textContent('#hero-cta'), 'Продолжить экспедицию');
   const savedContact = (await state(page)).story.contact;
   await tap(replay);
-  await checkScene(page, 'school');
+  await checkScene(page, '2038');
+  await tap('[data-year="2045"]');
   await tap(control('skip'));
   await page.waitForURL('**/#route');
   assert.deepEqual((await state(page)).story.contact, savedContact);
@@ -294,6 +317,8 @@ async function skipContact(page) {
   await page.click('#site-header [data-action="home"]');
   await page.reload();
   await page.click(replay);
+  await checkScene(page, '2038');
+  await page.click(control('invite'));
   await opening(page);
   await page.click(control('hint'));
   await page.click(control('auto'));

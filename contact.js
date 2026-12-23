@@ -1,3 +1,4 @@
+import { years, panel } from './prelude.js?v=comic-1';
 import { labs } from './lab-motion.js?v=orbit-1';
 import { editor, track, mountProgram, restoreProgram } from './flight-program.js?v=club-1';
 import { coreStations, stationOrder } from './station-lore.js?v=dual-mission-1';
@@ -16,7 +17,7 @@ export function shiftSignal(text, shift) {
 }
 const decoderCipher = shiftSignal(decoderWord, decoderKey);
 
-const opening = ['school', 'origin', 'labs', 'fault'];
+const opening = [...years, 'school', 'origin', 'labs', 'fault'];
 const callsigns = ['Вега', 'Орион', 'Зенит'];
 const chapters = [...opening, 'signal', 'link', 'archive', 'crew', 'program', 'map'];
 const paths = {
@@ -365,7 +366,21 @@ export function createContact({
       actions,
       kicker = 'ЛУМА · робот-исполнитель',
       overlay = '';
-    if (scene === 'school') {
+    const comic = years.includes(scene);
+    if (comic) {
+      const frame = panel(scene);
+      ({ title, body, overlay } = frame);
+      const last = scene === years.at(-1);
+      kicker = 'Как всё началось · ' + (years.indexOf(scene) + 1) + ' из ' + years.length;
+      actions =
+        frame.timeline +
+        '<div class="comic-buttons">' +
+        action('advance', last ? 'Открыть приглашение' : 'Следующий кадр') +
+        (last
+          ? ''
+          : '<button type="button" class="contact-text" data-contact="invite">К приглашению</button>') +
+        '</div>';
+    } else if (scene === 'school') {
       kicker = '2048 год · Земля · Школьный командный центр';
       title = 'Вам пришло приглашение';
       body =
@@ -456,6 +471,7 @@ export function createContact({
         ${action('map', 'Открыть карту')}`;
     }
     dialog.dataset.scene = scene;
+    dialog.classList.toggle('is-comic', comic);
     dialog.classList.toggle('has-launch', launched && scene === 'labs');
     dialog.classList.remove('has-hint', 'has-crew-name');
     dialog.classList.toggle('contact-locked', scene === 'signal' && solved());
@@ -475,7 +491,7 @@ export function createContact({
     if (scene === 'program') unmount = mountProgram(dialog, program, checkpoint, playCue);
     if (scene === 'school' && !replay) selectName(draft);
     if (scene === 'school' && replay && team()) $('.contact-line').prepend('Команда «' + team() + '»! ');
-    button('back').hidden = scene === 'school';
+    button('back').hidden = scene === years[0];
     button('skip').hidden = scene === 'map';
     $$('.contact-ticks i').forEach((tick, index) => {
       tick.className =
@@ -534,6 +550,10 @@ export function createContact({
     if (contact === 'pause') {
       paused = !paused;
       refreshMotion();
+      return;
+    }
+    if (years.includes(scene) && (contact === 'invite' || years.includes(control.dataset.year))) {
+      go(contact === 'invite' ? 'school' : control.dataset.year);
       return;
     }
     if (contact === 'back') {
@@ -602,6 +622,12 @@ export function createContact({
       }
       return;
     }
+    if (years.includes(scene) && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+      event.preventDefault();
+      if (!event.repeat)
+        go(chapters[Math.max(0, chapters.indexOf(scene) + (event.key === 'ArrowLeft' ? -1 : 1))]);
+      return;
+    }
     if (scene === 'signal' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       tune(event.key === 'ArrowLeft' ? -1 : 1);
@@ -618,7 +644,7 @@ export function createContact({
     stopCamera();
     replay = Boolean(restart || story.introSeen);
     const saved = (!replay && story.contact) || {};
-    scene = chapters.includes(saved.scene) ? saved.scene : 'school';
+    scene = chapters.includes(saved.scene) ? saved.scene : years[0];
     shift = Number.isInteger(saved.shift) && saved.shift >= -16 && saved.shift < 16 ? saved.shift : 0;
     if (chapters.indexOf(scene) > chapters.indexOf('signal')) shift = -decoderKey;
     question = saved.question === 'call' ? 'call' : 'loss';

@@ -66,6 +66,7 @@ async function intro(page) {
   await page.locator('[data-launch]').first().click();
   const contact = page.locator('#luma-lore-intro');
   const press = (key) => contact.locator('[data-contact="' + key + '"]').click();
+  await press('invite');
   await press('name');
   await page.locator('#luma-lore-team').fill(team);
   await press('advance');
