@@ -63,9 +63,10 @@ async function menu(page, selector) {
 }
 
 async function intro(page) {
-  await page.locator('#home-view [data-lore-action="intro"]:visible').first().click();
+  await page.locator('[data-launch]').first().click();
   const contact = page.locator('#luma-lore-intro');
   const press = (key) => contact.locator('[data-contact="' + key + '"]').click();
+  for (let i = 0; i < 3; i++) await press('advance');
   const left = contact.locator('[data-shift="-1"]');
   for (let i = 0; i < 3; i++) await left.click();
   assert.equal(await page.locator('#luma-lore-decoded').textContent(), 'КАРТА');
@@ -75,6 +76,9 @@ async function intro(page) {
   await press('name');
   await page.locator('#luma-lore-team').fill(team);
   await press('ready');
+  for (const key of ['right', 'up', 'link']) await page.click('[data-command=' + key + ']');
+  await press('run');
+  await press('connected');
   await press('map');
 }
 
@@ -274,7 +278,8 @@ async function keyboard(page) {
     }
     assert.fail('Cannot Tab to ' + selector);
   }
-  await activate('#home-view [data-action="route"]');
+  await activate('[data-launch]');
+  await activate('[data-contact="skip"]');
   await activate('#station-list [data-lab="1"]');
   await activate('[data-forecast-pick="0"]');
   await activate('#experiment-form button[type=submit]');

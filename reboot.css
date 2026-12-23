@@ -1,0 +1,512 @@
+/* The menu keeps the same camera anchors in both the live and still views. */
+#home-view #hero-title {
+  margin-bottom: 0.11em;
+}
+.reboot-title {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0.6em 0 1.25em;
+  color: var(--mint);
+  font: 540 clamp(15px, 1.45vw, 28px)/1.3 var(--display);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+.reboot-title::after {
+  content: '';
+  height: 0.7em;
+  width: 3.7em;
+  transform: skewX(-28deg);
+  background: repeating-linear-gradient(90deg, currentColor 0 0.21em, transparent 0.21em 0.38em);
+  mask-image: linear-gradient(90deg, black, transparent);
+}
+#extra-page {
+  display: block;
+  color: #adbfda;
+  font-size: 12px;
+  font-weight: 500;
+}
+#home-view .flight-progress {
+  text-align: left;
+}
+#home-view .planet-anchor::after {
+  content: '';
+  position: absolute;
+  inset: -2%;
+  background:
+    linear-gradient(90deg, #a4ebff77, transparent) left top / 12% 1px,
+    linear-gradient(#a4ebff77, transparent) left top / 1px 12%,
+    linear-gradient(270deg, #a4ebff77, transparent) right bottom / 12% 1px,
+    linear-gradient(0deg, #a4ebff77, transparent) right bottom / 1px 12%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .reboot-title {
+    font-size: clamp(12px, 3.2vw, 18px);
+    margin: 0.55em 0 1em;
+  }
+  #extra-page {
+    font-size: 11px;
+  }
+}
+
+/* The scan and lab screens are static layers when motion is off. */
+.lore-intro:is([data-scene='origin'], [data-scene='labs'], [data-scene='fault'], [data-scene='program'])
+  .contact-overlay {
+  inset: 0;
+  width: auto;
+  display: grid;
+  place-items: center;
+}
+.lore-intro:is([data-scene='origin'], [data-scene='labs'], [data-scene='fault']) .contact-robot {
+  visibility: hidden;
+}
+.lore-intro:is([data-scene='origin'], [data-scene='labs'], [data-scene='fault'], [data-scene='program'])
+  .contact-view::before {
+  opacity: 0.16;
+  transform: translateY(35%);
+}
+.lore-intro[data-scene='fault'] {
+  --accent: #ffbe74;
+}
+.lore-intro:not([data-scene='origin']):not([data-scene='map']) .contact-ticks {
+  display: none;
+}
+@media (min-width: 900px) {
+  .lore-intro:not([data-scene='origin']):not([data-scene='map']) .contact-ticks {
+    display: flex;
+  }
+}
+.planet-scan {
+  width: min(92%, 52dvh, 460px);
+  aspect-ratio: 1;
+  position: relative;
+  margin-left: 4%;
+  animation: approach 2.3s ease-out both;
+}
+.planet-scan img {
+  position: absolute;
+  width: 131.58%;
+  max-width: none;
+  inset: -15.79%;
+}
+.planet-scan svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  clip-path: inset(-2% -2% -2% 50%);
+  filter: drop-shadow(0 0 6px #28ffe3);
+  animation: digitize 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.planet-scan i {
+  position: absolute;
+  left: 50%;
+  top: -4%;
+  bottom: -4%;
+  width: 2px;
+  background: linear-gradient(transparent, #fff 22% 78%, transparent);
+  filter: drop-shadow(0 0 6px cyan);
+  animation: sweep 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes approach {
+  from {
+    transform: scale(0.73) rotate(-11deg);
+    opacity: 0.3;
+  }
+}
+@keyframes digitize {
+  from {
+    clip-path: inset(-2% -2% -2% 104%);
+  }
+}
+@keyframes sweep {
+  from {
+    left: 104%;
+    opacity: 0;
+  }
+}
+.lab-feed {
+  width: min(84%, 54dvh, 475px);
+  aspect-ratio: 1.15;
+  position: relative;
+  perspective: 950px;
+  margin-left: 3%;
+}
+.lab-feed div {
+  position: absolute;
+  overflow: hidden;
+  width: 51%;
+  top: 2%;
+  border: 1px solid #69dfff80;
+  border-radius: 6%;
+  box-shadow: 0 16px 50px #020719aa;
+  transform: rotateY(25deg) rotateZ(-7deg);
+  animation: screens 0.75s ease-out both;
+}
+.lab-feed div:nth-child(2) {
+  right: 0;
+  transform: rotateY(-25deg) rotateZ(7deg);
+  animation-delay: 0.12s;
+}
+.lab-feed div:nth-child(3) {
+  width: 84%;
+  left: 8%;
+  bottom: 3%;
+  top: auto;
+  transform: rotateX(7deg);
+  animation-delay: 0.25s;
+}
+.lab-feed img {
+  width: 100%;
+  display: block;
+}
+.lab-feed span,
+.lab-feed strong {
+  position: absolute;
+  top: 7%;
+  left: 6%;
+  font: 500 clamp(11px, 1vw, 14px)/1.3 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-scene='fault'] .lab-feed div {
+  filter: saturate(0.45);
+  animation: interruption 0.55s ease-out both;
+}
+[data-scene='fault'] .lab-feed div:nth-child(3)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(transparent 0 3px, #0006 3px 5px), linear-gradient(#05132722, #04112ccc);
+}
+.lab-feed strong {
+  top: 62%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  color: var(--accent);
+  background: #170f12f5;
+  border: 1px solid;
+  padding: 1em;
+  border-radius: 10px;
+  box-shadow: 0 1px 40px #dc812c4a;
+}
+@keyframes screens {
+  from {
+    translate: 0 12%;
+    opacity: 0;
+  }
+}
+@keyframes interruption {
+  25% {
+    translate: 4%;
+    filter: hue-rotate(95deg);
+  }
+  60% {
+    translate: -2%;
+    opacity: 0.45;
+  }
+}
+
+/* The same three pad centres drive the track, robot and connection indicator. */
+[data-scene='program'] .contact-overlay {
+  background: radial-gradient(ellipse, #0c375e88, transparent 68%);
+}
+.service-track {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.pad,
+.terminal {
+  position: absolute;
+  left: 73%;
+  top: 74%;
+  transform: translate(-50%, -50%);
+  width: 26%;
+  aspect-ratio: 2.5;
+  border-radius: 50%;
+  border: 2px solid #8bedff;
+  background: radial-gradient(ellipse, #1d769b, #102953 60%, #72c2ed 66%, #0c1d3e 68%);
+  box-shadow:
+    0 6px #0c2a50,
+    0 9px #3973a2,
+    0 7px 42px #41c9ff55;
+}
+.pad.start {
+  left: 24%;
+}
+.pad.dock {
+  top: 29%;
+}
+.terminal {
+  top: 14%;
+  width: auto;
+  aspect-ratio: auto;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  font: 500 13px/1.2 var(--mono);
+  color: #ffcb82;
+}
+.terminal svg {
+  width: 38px;
+  filter: drop-shadow(0 0 7px currentColor);
+}
+:is([data-position='connecting'], [data-position='linked']) .terminal {
+  color: var(--mint);
+}
+:is([data-position='connecting'], [data-position='linked']) .dock {
+  box-shadow: 0 3px 50px var(--mint);
+  border-color: var(--mint);
+}
+.lore-intro[data-scene='program'] .contact-art .contact-robot {
+  width: min(33%, 20dvh, 168px);
+  z-index: 2;
+  left: 24%;
+  top: 74%;
+  transform: translate(-50%, -81%);
+  transition:
+    top 0.7s ease-in-out,
+    left 0.7s ease-in-out;
+}
+.lore-intro[data-scene='program'] .contact-art:not([data-position='start']) .contact-robot {
+  left: 73%;
+}
+.lore-intro[data-scene='program']
+  .contact-art:is([data-position='dock'], [data-position='connecting'], [data-position='linked'])
+  .contact-robot {
+  top: 29%;
+}
+[data-scene='program'] .terminal {
+  left: 43%;
+  top: 29%;
+}
+.commands {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr 1fr;
+  gap: 8px;
+}
+.commands button {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: 17px 4px 13px;
+  min-width: 0;
+  border: 1px solid #78a5d380;
+  border-radius: 15px;
+  background: #0c2039d9;
+  font-size: clamp(13px, 1.12vw, 17px);
+  font-weight: 700;
+  position: relative;
+}
+.commands .icon {
+  width: 30px;
+  height: 30px;
+  color: var(--mint);
+}
+.commands span {
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font: 500 14px var(--mono);
+  color: var(--mint);
+}
+.commands button[aria-pressed='true'] {
+  border-color: var(--mint);
+  background: #103948;
+}
+.commands button.executing {
+  background: #ffd191;
+  box-shadow: 0 0 24px #ffd19140;
+  color: #071326;
+}
+.commands button.executing * {
+  color: inherit;
+}
+#program-log {
+  color: #cce5fe;
+  min-height: 3em;
+  font: 500 15px/1.45 var(--mono);
+}
+.program-controls {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.program-controls button:disabled {
+  opacity: 0.54;
+  cursor: default;
+}
+.program-controls .contact-primary {
+  width: auto;
+}
+@media (max-width: 760px) {
+  .planet-scan {
+    width: min(76vw, 35dvh, 350px);
+    margin: 0;
+  }
+  .lab-feed {
+    width: min(84vw, 37dvh, 375px);
+    margin: 0;
+  }
+  .lore-intro[data-scene='program'] .contact-art .contact-robot {
+    width: min(27%, 13dvh, 110px);
+  }
+  .pad {
+    width: 23%;
+  }
+  .commands {
+    gap: 5px;
+  }
+  .commands button {
+    font-size: clamp(11px, 3.2vw, 14px);
+    padding: 12px 2px 9px;
+  }
+  .commands .icon {
+    width: 25px;
+    height: 25px;
+  }
+  #program-log {
+    font-size: 13px;
+  }
+  .program-controls {
+    gap: 10px;
+  }
+  .program-controls .contact-primary {
+    flex: 1;
+    padding: 11px 8px;
+    font-size: 15px;
+  }
+}
+@media (max-height: 660px) and (max-width: 549px) {
+  .lore-intro[data-scene='program'] .contact-art {
+    height: 151px;
+  }
+  [data-scene='program'] .contact-line {
+    font-size: 14px;
+  }
+  [data-scene='program'] .terminal {
+    font-size: 11px;
+  }
+}
+.commands .executing:disabled {
+  opacity: 1;
+}
+[data-scene='program'] .terminal::after {
+  content: '';
+  position: absolute;
+  left: 105%;
+  top: 50%;
+  width: min(5vw, 56px);
+  height: 1px;
+  background: linear-gradient(90deg, currentColor, transparent);
+}
+@media (max-width: 549px) and (max-height: 670px) {
+  #home-view {
+    --art: min(63vw, 30svh);
+    gap: 12px;
+  }
+  #home-view .hero-cta-group {
+    margin-top: 14px;
+  }
+  #home-view .intro {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  #home-view .flight-bar {
+    min-height: 56px;
+    padding: 5px 0;
+  }
+  [data-scene='program'] .contact-responses {
+    gap: 6px;
+    margin-top: 10px;
+  }
+}
+@media (min-width: 761px) and (max-height: 540px) {
+  #home-view {
+    padding: 15px var(--gutter) 70px;
+  }
+  #home-view #hero-title {
+    font-size: min(7.7vw, 12vh);
+    white-space: nowrap;
+  }
+  #hero-title br {
+    display: none;
+  }
+  #hero-title br + span:before {
+    content: ' ';
+  }
+  #home-view .flight-bar {
+    height: 58px;
+  }
+  .reboot-title {
+    font-size: 13px;
+    margin-bottom: 0.7em;
+  }
+  #home-view .hero-cta-group {
+    margin-top: 12px;
+    gap: 6px;
+  }
+  #home-view .hero-cta-group button {
+    padding-block: 8px;
+    min-height: 40px;
+  }
+}
+.lab-reading {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lab-reading path {
+  stroke-dasharray: 1;
+  animation: measure 1.4s 0.7s linear both;
+}
+@keyframes measure {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.lab-feed small {
+  position: absolute;
+  bottom: 6%;
+  right: 6%;
+  font: 500 clamp(11px, 1vw, 14px)/1.25 var(--mono);
+  z-index: 1;
+}
+[data-scene='labs'] :is(.lab-feed small, .lab-reading circle) {
+  animation: log-entry 0.4s 2.1s both;
+}
+@keyframes log-entry {
+  from {
+    opacity: 0;
+  }
+}
+[data-scene='fault'] .lab-reading {
+  display: none;
+}
+[data-scene='fault'] .lab-feed small {
+  color: var(--accent);
+}
+.lore-intro[data-scene='program'] .contact-art[data-position='start'] .contact-robot {
+  transition-duration: .34s;
+}
+.program-controls:has([data-contact='connected']:not([hidden])) [data-contact='run'] {
+  color: var(--mint);
+  background: #0b2136;
+  border: 1px solid #71ceca99;
+  box-shadow: none;
+}

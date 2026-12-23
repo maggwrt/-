@@ -1,7 +1,7 @@
 import { sky, plotRoute, components, questions, stationNames, glyph } from './orbit-ui.js?v=orbit-1';
 import { experimentView, journalView, readings, comparison, modelView } from './station-view.js?v=orbit-1';
 import { quests } from './quest.js?v=orbit-1';
-import { createLore, portrait } from './lore.js?v=first-contact-1';
+import { createLore, portrait } from './lore.js?v=reboot-1';
 import { motionPuzzles } from './puzzles-motion.js?v=orbit-1';
 import { materialsPuzzles } from './puzzles-materials.js?v=orbit-1';
 import { shadowPuzzles } from './puzzles-shadow.js?v=orbit-1';
@@ -232,6 +232,42 @@ function closeMenu() {
 }
 const core = ids.filter((i) => i !== 5);
 const restored = () => core.every((i) => draft(i).saved?.conclusion?.trim());
+// Old saves have no last location. Keep a partial introduction, otherwise offer the open map.
+function destination() {
+  const { place, contact, introSeen } = state.story;
+  const match = /^station-(\d+)(?:\/(game|journal))?$/.exec(place);
+  if (match && ids.includes(Number(match[1]))) {
+    const id = Number(match[1]);
+    const part = match[2] || 'physics';
+    const section = { physics: 'Опыт', game: 'Игра', journal: 'Журнал' }[part];
+    return { id, part, label: section + ' · № ' + String(id).padStart(2, '0') + ' · ' + stationNames[id] };
+  }
+  if (place === 'finale' && restored()) return { page: 'finale', label: 'Финал экспедиции' };
+  if (place !== 'route' && contact && !introSeen) {
+    const scenes = new Map([
+      ['origin', 'Земля 2.0'],
+      ['labs', 'Лаборатории'],
+      ['fault', 'Сбой обновления'],
+      ['signal', 'Дешифратор'],
+      ['crew', 'Команда'],
+      ['program', 'Первая программа'],
+      ['map', 'Выход на карту'],
+    ]);
+    return { label: 'Пролог · ' + (scenes.get(contact.scene) || 'Связь с ЛУМОЙ') };
+  }
+  if (
+    place === 'route' ||
+    introSeen ||
+    ids.some((i) => draft(i).saved || draft(i).trials.length || draft(i).informatics?.summary)
+  )
+    return { page: 'route', label: 'Карта станций' };
+  return {};
+}
+function remember(place) {
+  if (state.story.place === place) return;
+  state.story.place = place;
+  save();
+}
 function cards() {
   const count = core.filter((i) => draft(i).saved).length;
   const digital = core.filter((i) => draft(i).informatics?.summary).length;
@@ -239,9 +275,13 @@ function cards() {
   $('.progress-track').innerHTML = core
     .map((i) => '<i class="' + (draft(i).saved ? 'ready' : '') + '"></i>')
     .join('');
-  $('#hero-cta').textContent = ids.some((i) => draft(i).trials.length || draft(i).informatics?.summary)
-    ? 'Продолжить путь'
-    : 'Начать экспедицию';
+  const { label } = destination();
+  $('#hero-cta').textContent = label ? 'Продолжить экспедицию' : 'Начать экспедицию';
+  $('[data-replay]').hidden = !label;
+  $('#flight-brief').textContent = label
+    ? 'Сохранено · ' + label
+    : 'С орбиты пришёл сигнал о помощи. Узнай, что случилось с ЛУМОЙ на Земле 2.0.';
+  $('#extra-page').textContent = '№ 05 · дополнительная' + (draft(5).saved ? ' ✓' : '');
   $('#archive-progress').textContent = 'Выводы ' + count + '/7 · Игры ' + digital + '/7';
   $('#route-guide').textContent = restored()
     ? 'Атлас восстановлен. Открой финал или продолжи играть.'
@@ -425,6 +465,7 @@ function showPart(part, { focus = false, update = false } = {}) {
   if (!activities.includes(part) || active === null) return;
   const old = currentPart;
   currentPart = part;
+  remember('station-' + active + (part === 'physics' ? '' : '/' + part));
   const sections = { physics: '#physics-view', game: '#informatics-view', journal: '#station-journal' };
   for (const id of activities) $(sections[id]).hidden = id !== part;
   document
@@ -479,16 +520,17 @@ function switchView(name) {
   if (hero) hero.setView(name);
   else if (!heroLoading && name !== 'station') heroStart();
 }
-function page(name, focus = true, update = true) {
+function page(name, focus = true, update = true, track = true) {
   $('#hero-reply').textContent = '';
   if (name === 'finale' && !restored()) name = 'route';
+  if (track && (name === 'route' || name === 'finale')) remember(name);
   clearLab();
   clearPuzzle();
   closeMenu();
   if (panel.open) panel.close();
   active = null;
   const titles = {
-    home: 'Экспедиция с ЛУМОЙ',
+    home: 'Перезагрузка',
     route: 'Карта станций',
     luma: 'Внутри ЛУМЫ',
     finale: 'Финал экспедиции',
@@ -1050,6 +1092,8 @@ document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   if (id === 'team-form') {
     state.team = $('#team-name').value.trim().slice(0, 50);
+    if (state.story.contact && typeof state.story.contact === 'object')
+      state.story.contact.draft = state.team;
     const ok = save();
     panel.close();
     if (document.body.dataset.view === 'finale') page('finale', false, false);
@@ -1138,7 +1182,22 @@ try {
 } catch {
   webgl = false;
 }
-lore = createLore({ state, save, onMission: () => page('route'), getHeroScene: () => hero, announce: toast });
+lore = createLore({
+  state,
+  save,
+  onMission: (replay) => page('route', true, true, !replay),
+  getHeroScene: () => hero,
+  announce: toast,
+});
+$('[data-launch]').addEventListener('click', () => {
+  const target = destination();
+  if (target.id) station(target.id, true, target.part);
+  else if (target.page) page(target.page);
+  else lore.startIntro();
+});
+$('#luma-lore-intro').addEventListener('close', () => {
+  if (!$('#home-view').hidden) cards();
+});
 const dialogObserver = new MutationObserver(pauseScene);
 document
   .querySelectorAll('dialog')

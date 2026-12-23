@@ -5,16 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050b17">
   <meta name="description" content="Зов Земли — исследовательская экспедиция для 6 класса. Проверяй гипотезы в виртуальных опытах, решай задачи по информатике и восстанавливай атлас с роботом ЛУМОЙ.">
-  <title>Зов Земли — экспедиция с ЛУМОЙ</title>
+  <title>Зов Земли · Перезагрузка</title>
   <link rel="icon" href="assets/signal.svg">
   <link rel="preload" href="assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=orbit-1">
-  <link rel="stylesheet" href="lore.css?v=first-contact-1">
-  <link rel="stylesheet" href="contact.css?v=first-contact-1">
+  <link rel="stylesheet" href="lore.css?v=reboot-1">
+  <link rel="stylesheet" href="contact.css?v=reboot-1">
+  <link rel="stylesheet" href="reboot.css?v=reboot-1">
   <link rel="stylesheet" href="game-visuals.css?v=orbit-1">
   <link rel="stylesheet" href="games-orbit.css?v=orbit-1">
   <link rel="stylesheet" href="ai-review.css?v=orbit-1">
-  <script type="module" src="app.js?v=first-contact-1"></script>
+  <script type="module" src="app.js?v=reboot-1"></script>
 </head>
 <body data-view="home">
   <a class="skip-link" href="#main">К содержанию</a>
@@ -54,18 +55,19 @@
       <section id="home-view" data-orbit="home" class="space-view" aria-labelledby="hero-title">
         <div class="planet-anchor" aria-hidden="true"></div>
         <div class="hero-copy">
-          <p class="eyebrow hero-label"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>Научная экспедиция <b>·</b> 6 класс</p>
-          <h1 id="hero-title" tabindex="-1" aria-label="Зов Земли"><span>Зов</span><br><span>Земли</span></h1>
-          <p class="intro">Помоги роботу ЛУМЕ восстановить атлас Земли. Проводи опыты по физике и решай задачи по информатике.</p>
+          <p class="eyebrow hero-label"><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>2048 <b>·</b> Командный центр</p>
+          <h1 id="hero-title" tabindex="-1" aria-label="Зов Земли. Перезагрузка"><span>Зов</span><br><span>Земли</span></h1>
+          <div class="reboot-title" aria-hidden="true">Перезагрузка</div>
+          <p class="intro" id="flight-brief">С орбиты пришёл сигнал о помощи. Узнай, что случилось с ЛУМОЙ на Земле 2.0.</p>
           <div class="hero-cta-group">
-            <button type="button" class="button-primary" data-action="route"><span id="hero-cta">Начать экспедицию</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
-            <button type="button" class="story-btn" data-lore-action="intro"><span><svg class="icon" aria-hidden="true"><use href="#play"/></svg></span>Как всё началось</button>
+            <button type="button" class="button-primary" data-launch><span id="hero-cta">Начать экспедицию</span><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+            <button type="button" class="story-btn" data-lore-action="intro" data-replay hidden><span><svg class="icon" aria-hidden="true"><use href="#play"/></svg></span>Посмотреть историю</button>
           </div>
         </div>
         <button type="button" class="robot-anchor" id="hero-greet" aria-label="Поздороваться с ЛУМОЙ" title="Поздороваться с ЛУМОЙ"></button>
         <p id="hero-reply" role="status"></p>
         <div class="flight-bar">
-          <button type="button" class="flight-progress" data-open="atlas"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span id="home-status-progress">Атлас</span><span class="progress-track" aria-hidden="true"></span></button>
+          <button type="button" class="flight-progress" data-open="atlas"><svg class="icon" aria-hidden="true"><use href="#book"/></svg><span><span id="home-status-progress">Атлас</span><small id="extra-page"></small></span><span class="progress-track" aria-hidden="true"></span></button>
           <div class="flight-controls">
             <button type="button" class="examine" data-open="luma"><svg class="icon" aria-hidden="true"><use href="#cube"/></svg>Как устроен ЛУМА</button>
             <button type="button" class="circle-btn" id="pause" aria-label="Остановить движение" aria-pressed="false" title="Остановить движение" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="pause-icon" stroke-width="3.3" d="M8 5v14m8-14v14"/><use class="play-icon" href="#play"/></svg></button>

@@ -39,6 +39,7 @@ const base = process.env.BASE_URL || 'http://localhost:4173/-/';
       await click('#luma-view [data-action="home"]');
       await landed();
       await click('#hero-cta');
+      await click('[data-contact="skip"]');
       await landed();
       assert.equal(await page.locator('.map-pin').count(), 8);
       await click('.map-pin[data-lab="1"]');
@@ -54,6 +55,8 @@ const base = process.env.BASE_URL || 'http://localhost:4173/-/';
       await click('[data-forecast-pick="1"]');
       await click('#experiment-form [type="submit"]');
       await page.locator('#time-control').waitFor();
+      // Home only emits an input event once the animated slider has left zero.
+      await page.waitForFunction(() => Number(document.querySelector('#time-control').value) > 0);
       if (narrow) assert.equal(await page.inputValue('#time-control'), '100');
       await page.locator('#time-control').focus();
       await page.keyboard.press('Home');

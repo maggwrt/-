@@ -8,7 +8,23 @@ const dialog = '#luma-lore-intro';
 const control = (name) => dialog + ' [data-contact="' + name + '"]';
 const word = (page) => page.textContent('#luma-lore-decoded');
 const robot = dialog + ' .contact-robot';
-const trigger = '#home-view [data-lore-action="intro"]';
+const trigger = '[data-launch]';
+const replay = '[data-replay]';
+const command = (key) => '[data-command="' + key + '"]';
+
+async function opening(page, press = (selector) => page.click(selector)) {
+  for (const scene of ['origin', 'labs', 'fault']) {
+    await checkScene(page, scene);
+    await press(control('advance'));
+  }
+}
+async function program(page, press = (selector) => page.click(selector)) {
+  await checkScene(page, 'program');
+  for (const key of ['right', 'up', 'link']) await press(command(key));
+  await press(control('run'));
+  await page.locator(control('connected')).waitFor();
+  await press(control('connected'));
+}
 
 async function tabTo(page, selector) {
   const target = page.locator(selector);
@@ -72,7 +88,9 @@ async function firstContact(page) {
     await tabTo(page, selector);
     await page.keyboard.press('Enter');
   }
+  assert.equal(await page.textContent('#hero-cta'), 'Начать экспедицию');
   await enter(trigger);
+  await opening(page, enter);
   await checkScene(page, 'signal');
   await page.locator(robot + ' canvas').waitFor();
   assert.equal(await word(page), 'НГУХГ');
@@ -95,6 +113,7 @@ async function firstContact(page) {
   const team = 'Орбита <6> & ЛУМА';
   await page.fill('#luma-lore-team', '  ' + team + '  ');
   await enter(control('ready'));
+  await program(page, enter);
   await checkScene(page, 'map');
   assert.equal((await state(page)).team, team);
   await enter(control('map'));
@@ -103,6 +122,7 @@ async function firstContact(page) {
   // Replay through the diary. Both openings share the expedition's opt-in sound control.
   await page.click('#site-header [data-lore-action="diary"]');
   await page.click('.lore-diary [data-lore-action="intro"]');
+  await opening(page);
   await checkScene(page, 'signal');
   assert.equal(await word(page), 'НГУХГ');
   await page.locator(robot + ' canvas').waitFor();
@@ -134,6 +154,7 @@ async function firstContact(page) {
 async function assistedContact(page) {
   const tap = (selector) => page.locator(selector).tap();
   await tap(trigger);
+  await opening(page, tap);
   await checkScene(page, 'signal');
   assert.equal(await page.locator(robot + ' canvas').count(), 0);
   await page.locator(robot + ' img').waitFor();
@@ -174,6 +195,49 @@ async function assistedContact(page) {
   await tap('[data-choice="doubt"]');
   await checkScene(page, 'crew');
   await tap(control('ready'));
+  await checkScene(page, 'program');
+  for (const key of ['up', 'right', 'link']) await tap(command(key));
+  await tap(control('run'));
+  await page.waitForFunction(() => document.querySelector('#program-log').textContent.includes('Сверху'));
+  assert.equal(await page.isVisible(control('connected')), false);
+  await tap(command('up'));
+  await tap(control('close'));
+  await page.reload();
+  assert.equal(await page.textContent('#hero-cta'), 'Продолжить экспедицию');
+  const savedContact = (await state(page)).story.contact;
+  await tap(replay);
+  await checkScene(page, 'origin');
+  await tap(control('skip'));
+  await page.waitForURL('**/#route');
+  assert.deepEqual((await state(page)).story.contact, savedContact);
+  await tap('#site-header [data-action="home"]');
+  await tap(trigger);
+  await checkScene(page, 'program');
+  assert.deepEqual((await state(page)).story.contact.program.order, ['right', 'link']);
+  await tap(command('up'));
+  await tap(control('run'));
+  await page.waitForFunction(() =>
+    document.querySelector('#program-log').textContent.includes('не у терминала'),
+  );
+  await tap(command('link'));
+  await tap(command('link'));
+  await tap(control('run'));
+  for (const [pad, card] of [
+    ['turn', 'right'],
+    ['dock', 'up'],
+    ['connecting', 'link'],
+  ]) {
+    await page.waitForSelector('[data-position=' + pad + ']');
+    assert.equal(await page.getAttribute('.executing', 'data-command'), card);
+    const bot = await page.locator(robot).boundingBox();
+    const base = await page.locator('.pad.' + (pad === 'turn' ? pad : 'dock')).boundingBox();
+    assert(Math.abs(bot.x + bot.width / 2 - base.x - base.width / 2) < 2);
+    assert(Math.abs(bot.y + bot.height * 0.81 - base.y - base.height / 2) < 2);
+  }
+  await page.locator(control('connected')).waitFor();
+  await tap(control('run'));
+  await page.locator(control('connected')).waitFor();
+  await tap(control('connected'));
   await checkScene(page, 'map');
   await tap(control('close'));
   await page.locator(dialog).waitFor({ state: 'hidden' });
@@ -206,27 +270,35 @@ async function skipContact(page) {
   });
   await page.reload();
   await page.click(trigger);
-  await checkScene(page, 'signal');
-  await page.click(control('skip'));
-  await checkMap(page);
-  // A completed team replay should suggest the next missing page instead of restarting progress.
+  await page.waitForURL('**/#route');
+  await page.click('#station-list [data-lab="3"]');
+  await page.click('[data-part="journal"]');
   await page.click('#site-header [data-action="home"]');
-  await page.click(trigger);
+  await page.reload();
+  await page.click(replay);
+  await opening(page);
   await page.click(control('hint'));
   await page.click(control('auto'));
   await page.click(control('answer'));
   await page.click('[data-choice="call"]');
   await page.click('[data-choice="test"]');
+  assert(!(await page.isVisible(control('name'))));
   await page.click(control('ready'));
+  await program(page);
   await checkScene(page, 'map');
   assert.match(await page.innerText('.contact-destination'), /02/);
   await page.click(control('map'));
-  await checkMap(page);
+  await page.waitForURL('**/#route');
+  await page.click('#site-header [data-action="home"]');
+  await page.click(trigger);
+  await page.waitForURL('**/#station-3/journal');
+  await page.locator('#station-journal').waitFor();
   const saved = await state(page);
+  assert.equal(saved.story.introSeen, false);
   assert.equal(saved.team, previous.team);
   assert.deepEqual(saved.drafts[1], previous.drafts[1]);
   assert.deepEqual(saved.aiReviews, previous.aiReviews);
-  console.log('Skip preserves old station progress, team and review history');
+  console.log('Replay preserves saved station tab, old progress, team and review history');
 }
 
 (async () => {

@@ -1,7 +1,7 @@
 /** Story layer for Zov Zemli. Native dialogs, local journal and opt-in audio. */
 import { stationLore, stationOrder, coreStations } from "./station-lore.js?v=dual-mission-1";
-import { createContact } from './contact.js?v=first-contact-1';
-export { shiftSignal } from './contact.js?v=first-contact-1';
+import { createContact } from './contact.js?v=reboot-1';
+export { shiftSignal } from './contact.js?v=reboot-1';
 import { facePaths } from './luma-face.js?v=luma-1';
 // Every inline SVG needs its own gradient IDs (several portraits can be on the page).
 let portraitId = 0;
@@ -107,10 +107,10 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   }
   const contact = createContact({
     dialog:introDialog,state,persist,hasSaved,showDialog,playCue,syncSoundButtons,
-    finish(){
+    finish(replay){
       syncHero();
       getHeroScene()?.greet();
-      try { onMission?.(); } catch (_) { announce('Выберите задание в экспедиции.'); }
+      try { onMission?.(replay); } catch (_) { announce('Выберите задание в экспедиции.'); }
     }
   });
   const startIntro = contact.open;
@@ -126,7 +126,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   function diaryDetail(entry) {
     let paragraph, appendix = '';
     if (entry.id === '00') {
-      paragraph='На орбите я поймал сигнал с Земли. После сбоя в полевом атласе уцелели догадки, а записи опытов исчезли. Я вернулся за вами. Поможете проверить догадки?';
+      paragraph='На Земле 2.0 сбой повредил мои программы и записи опытов. Я отправил на Землю сигнал о помощи. Вместе мы проверим догадки и соберём новый атлас!';
       appendix=`<p>Сохраните вывод в атласе, и я открою запись об этой станции. Для эпилога нужны выводы со всех семи основных станций. Игры я отмечаю отдельно.</p>
         <button type="button" class="lore-secondary" data-lore-action="intro">${story.introSeen?'Повторить знакомство':'Познакомиться с ЛУМОЙ'} →</button>`;
     } else if (entry.id === '✓') {
@@ -259,7 +259,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
       return;
     }
     const action=target.dataset.loreAction;
-    if(action==='intro'){event.preventDefault();startIntro({replay:story.introSeen});}
+    if(action==='intro'){event.preventDefault();startIntro({replay:target.hasAttribute("data-replay") || story.introSeen});}
     else if(action==='diary'){event.preventDefault();openDiary(target.dataset.loreStation);}
     else if(action==='sound'){event.preventDefault();toggleSound();}
     const internal=target.dataset.loreInternal;
