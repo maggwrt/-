@@ -13,17 +13,30 @@ const replay = '[data-replay]';
 const command = (key) => '[data-command="' + key + '"]';
 
 async function opening(page, press = (selector) => page.click(selector)) {
-  for (const scene of ['origin', 'labs', 'fault']) {
+  for (const scene of ['school', 'origin', 'labs', 'fault']) {
     await checkScene(page, scene);
+    if (scene === 'origin') assert.equal(await page.locator('.planet-scan').count(), 2);
+    if (scene === 'labs') {
+      await press(control('throw'));
+      assert.match(await page.innerText('#contact-voice'), /9,58 м/);
+    }
     await press(control('advance'));
   }
 }
 async function program(page, press = (selector) => page.click(selector)) {
   await checkScene(page, 'program');
+  await onPad(page, 'start');
   for (const key of ['right', 'up', 'link']) await press(command(key));
   await press(control('run'));
   await page.locator(control('connected')).waitFor();
   await press(control('connected'));
+}
+
+async function onPad(page, pad) {
+  const bot = await page.locator(robot).boundingBox();
+  const base = await page.locator('.pad.' + pad).boundingBox();
+  assert(Math.abs(bot.x + bot.width / 2 - base.x - base.width / 2) < 2);
+  assert(Math.abs(bot.y + bot.height * 0.81 - base.y - base.height / 2) < 2);
 }
 
 async function tabTo(page, selector) {
@@ -42,6 +55,7 @@ async function checkScene(page, name) {
   assert.equal(await page.locator('dialog[open]').count(), 1);
   assert.equal(await frame.locator('.lore-portrait, select, input[type="number"]').count(), 0);
   await page.evaluate(() => document.fonts.ready);
+  assert(await frame.evaluate((d) => d.offsetWidth === innerWidth && d.offsetHeight === innerHeight));
   assert(await frame.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), 'dialog overflows horizontally');
 }
 
@@ -90,7 +104,11 @@ async function firstContact(page) {
   }
   assert.equal(await page.textContent('#hero-cta'), 'Начать экспедицию');
   await enter(trigger);
+  await enter(control('name'));
+  const team = 'Орбита <6> & ЛУМА';
+  await page.fill('#luma-lore-team', '  ' + team + '  ');
   await opening(page, enter);
+  assert.equal((await state(page)).drafts[1].trials.length, 0);
   await checkScene(page, 'signal');
   await page.locator(robot + ' canvas').waitFor();
   assert.equal(await word(page), 'НГУХГ');
@@ -105,13 +123,11 @@ async function firstContact(page) {
   await checkScene(page, 'signal');
   await enter(control('answer'));
   await checkScene(page, 'link');
+  assert((await page.innerText('#contact-voice')).includes(team));
   await enter('[data-choice="loss"]');
   await checkScene(page, 'archive');
   await enter('[data-choice="test"]');
   await checkScene(page, 'crew');
-  await enter(control('name'));
-  const team = 'Орбита <6> & ЛУМА';
-  await page.fill('#luma-lore-team', '  ' + team + '  ');
   await enter(control('ready'));
   await program(page, enter);
   await checkScene(page, 'map');
@@ -154,6 +170,10 @@ async function firstContact(page) {
 async function assistedContact(page) {
   const tap = (selector) => page.locator(selector).tap();
   await tap(trigger);
+  await tap('[data-callsign="Орион"]');
+  await page.reload();
+  await tap(trigger);
+  assert.equal(await page.getAttribute('[data-callsign="Орион"]', 'aria-pressed'), 'true');
   await opening(page, tap);
   await checkScene(page, 'signal');
   assert.equal(await page.locator(robot + ' canvas').count(), 0);
@@ -196,6 +216,7 @@ async function assistedContact(page) {
   await checkScene(page, 'crew');
   await tap(control('ready'));
   await checkScene(page, 'program');
+  await onPad(page, 'start');
   for (const key of ['up', 'right', 'link']) await tap(command(key));
   await tap(control('run'));
   await page.waitForFunction(() => document.querySelector('#program-log').textContent.includes('Сверху'));
@@ -206,7 +227,7 @@ async function assistedContact(page) {
   assert.equal(await page.textContent('#hero-cta'), 'Продолжить экспедицию');
   const savedContact = (await state(page)).story.contact;
   await tap(replay);
-  await checkScene(page, 'origin');
+  await checkScene(page, 'school');
   await tap(control('skip'));
   await page.waitForURL('**/#route');
   assert.deepEqual((await state(page)).story.contact, savedContact);
@@ -229,10 +250,7 @@ async function assistedContact(page) {
   ]) {
     await page.waitForSelector('[data-position=' + pad + ']');
     assert.equal(await page.getAttribute('.executing', 'data-command'), card);
-    const bot = await page.locator(robot).boundingBox();
-    const base = await page.locator('.pad.' + (pad === 'turn' ? pad : 'dock')).boundingBox();
-    assert(Math.abs(bot.x + bot.width / 2 - base.x - base.width / 2) < 2);
-    assert(Math.abs(bot.y + bot.height * 0.81 - base.y - base.height / 2) < 2);
+    await onPad(page, pad === 'turn' ? pad : 'dock');
   }
   await page.locator(control('connected')).waitFor();
   await tap(control('run'));
@@ -245,7 +263,7 @@ async function assistedContact(page) {
   await checkScene(page, 'map');
   await tap(control('map'));
   await checkMap(page);
-  console.log('Mobile touch, fallback, hints, alternate replies, resume and optional team OK');
+  console.log('Mobile touch, fallback, hints, alternate replies, resume and callsign OK');
 }
 
 async function skipContact(page) {

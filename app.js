@@ -1,7 +1,7 @@
 import { sky, plotRoute, components, questions, stationNames, glyph } from './orbit-ui.js?v=orbit-1';
 import { experimentView, journalView, readings, comparison, modelView } from './station-view.js?v=orbit-1';
 import { quests } from './quest.js?v=orbit-1';
-import { createLore, portrait } from './lore.js?v=reboot-1';
+import { createLore, portrait } from './lore.js?v=club-1';
 import { motionPuzzles } from './puzzles-motion.js?v=orbit-1';
 import { materialsPuzzles } from './puzzles-materials.js?v=orbit-1';
 import { shadowPuzzles } from './puzzles-shadow.js?v=orbit-1';
@@ -245,11 +245,12 @@ function destination() {
   if (place === 'finale' && restored()) return { page: 'finale', label: 'Финал экспедиции' };
   if (place !== 'route' && contact && !introSeen) {
     const scenes = new Map([
+      ['school', 'Приглашение'],
       ['origin', 'Земля 2.0'],
       ['labs', 'Лаборатории'],
       ['fault', 'Сбой обновления'],
       ['signal', 'Дешифратор'],
-      ['crew', 'Команда'],
+      ['crew', 'План опыта'],
       ['program', 'Первая программа'],
       ['map', 'Выход на карту'],
     ]);
@@ -280,7 +281,7 @@ function cards() {
   $('[data-replay]').hidden = !label;
   $('#flight-brief').textContent = label
     ? 'Сохранено · ' + label
-    : 'С орбиты пришёл сигнал о помощи. Узнай, что случилось с ЛУМОЙ на Земле 2.0.';
+    : 'Ваш клуб пригласили в научную экспедицию. Подключитесь к лабораториям вместе с ЛУМОЙ.';
   $('#extra-page').textContent = '№ 05 · дополнительная' + (draft(5).saved ? ' ✓' : '');
   $('#archive-progress').textContent = 'Выводы ' + count + '/7 · Игры ' + digital + '/7';
   $('#route-guide').textContent = restored()

@@ -129,7 +129,7 @@ export function mountProgram(dialog, program, checkpoint, cue) {
         }
       }, 1050);
     }
-    paint('Возвращаюсь на старт.');
+    paint('На старте. Начинаю программу.');
     timer = setTimeout(advance, 480);
   }
   cards.forEach((card) => (card.onclick = () => edit(card.dataset.command)));

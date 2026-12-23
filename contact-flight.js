@@ -6,6 +6,7 @@ const mix = T.MathUtils.lerp;
 const clamp = T.MathUtils.clamp;
 // Distance, pitch, yaw and roll. Leave space below the projector in the archive.
 const shots = {
+  labs: [5.8, 0.04, -0.28, 0.12],
   signal: [5.9, 0.055, 0.38, -0.17],
   link: [5.05, -0.05, 0.08, 0.095],
   archive: [6.3, 0.16, 0.46, -0.09],

@@ -78,12 +78,75 @@
     display: flex;
   }
 }
+/* Keep native dialog focus management. The stage fills the window, including on tall phones. */
+.lore-intro .contact-frame {
+  min-height: 100dvh;
+}
+.contact-top {
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+.contact-bottom {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+[data-scene='school'] .contact-robot {
+  display: none;
+}
+[data-scene='school'] .contact-view::before {
+  background: url('assets/club.svg') right center / auto 100% no-repeat;
+  transform: none;
+  animation: approach 2.3s ease-out;
+}
+[data-scene='school'] .contact-view::after {
+  background:
+    linear-gradient(90deg, #050b18 10%, #061128f5 28%, #061128bb 40%, transparent 62%),
+    linear-gradient(#030a19c9, transparent 22% 77%, #040919 100%);
+}
+[data-scene='school'] .contact-stars {
+  opacity: 0.55;
+}
+.callsigns {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.callsigns span {
+  width: 100%;
+  font-weight: 650;
+  color: #e1ebfd;
+  font-size: 16px;
+}
+.callsigns button {
+  color: #deecff;
+  border: 1px solid #88acc890;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 8px clamp(10px, 1.4vw, 24px);
+  background: #0c1c34;
+}
+.callsigns button:hover,
+.callsigns button[aria-pressed='true'] {
+  border-color: var(--mint);
+  color: var(--mint);
+  background: #163c48;
+}
+.callsigns button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+[data-scene='school'] .contact-primary {
+  margin-top: 10px;
+}
+[data-scene='origin'] .contact-art .contact-overlay {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 3%;
+}
 .planet-scan {
-  width: min(92%, 52dvh, 460px);
+  width: min(30vw, 54dvh);
   aspect-ratio: 1;
   position: relative;
-  margin-left: 4%;
-  animation: approach 2.3s ease-out both;
+  animation: approach 1.6s ease-out;
 }
 .planet-scan img {
   position: absolute;
@@ -91,49 +154,285 @@
   max-width: none;
   inset: -15.79%;
 }
-.planet-scan svg {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-  overflow: visible;
-  clip-path: inset(-2% -2% -2% 50%);
-  filter: drop-shadow(0 0 6px #28ffe3);
-  animation: digitize 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
-}
-.planet-scan i {
+.planet-scan b {
   position: absolute;
   left: 50%;
-  top: -4%;
-  bottom: -4%;
-  width: 2px;
-  background: linear-gradient(transparent, #fff 22% 78%, transparent);
-  filter: drop-shadow(0 0 6px cyan);
-  animation: sweep 2.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  top: 108%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  font: 500 clamp(12px, 1.05vw, 20px)/1.4 var(--mono);
 }
-@keyframes approach {
-  from {
-    transform: scale(0.73) rotate(-11deg);
-    opacity: 0.3;
-  }
+.real b {
+  color: white;
+}
+.digital img {
+  filter: hue-rotate(-33deg) saturate(0.85) brightness(0.85);
+}
+.digital svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 7px #00efff);
+  animation: digitize 2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 @keyframes digitize {
   from {
-    clip-path: inset(-2% -2% -2% 104%);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(-5%);
   }
 }
-@keyframes sweep {
+@keyframes approach {
   from {
-    left: 104%;
-    opacity: 0;
+    scale: 1.07;
+    opacity: 0.2;
+  }
+}
+[data-scene='labs'] .contact-art .contact-robot {
+  width: min(29%, 26dvh);
+  visibility: visible;
+  z-index: 2;
+  left: 14%;
+  top: 42%;
+}
+[data-scene='labs']:not(.has-launch) :is(.lab-reading, .lab-feed small) {
+  display: none;
+}
+.launch-settings {
+  color: var(--mint);
+  font: 500 clamp(13px, 1.12vw, 18px)/1.5 var(--mono);
+}
+[data-scene='fault'] .contact-view {
+  background: radial-gradient(ellipse at 70% 55%, #40253a, transparent 62%);
+}
+[data-scene='fault'] .lab-feed {
+  animation: approach 0.55s both;
+}
+[data-scene='program'] .contact-view {
+  background: radial-gradient(ellipse at 26% 54%, #0d3352, transparent 67%);
+}
+[data-scene='program'] .contact-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #89d0ff1c 1px, transparent 1px), linear-gradient(#89d0ff1c 1px, transparent 1px);
+  background-size: 8.1667% 7.5%;
+  background-position: 24% 74%;
+  mask-image: radial-gradient(ellipse, #000 38%, transparent 73%);
+}
+@media (min-width: 761px) and (min-height: 521px) {
+  .lore-intro {
+    --inset: clamp(32px, 4vw, 105px);
+  }
+  .contact-body {
+    grid-template-columns: 55% 45%;
+  }
+  .contact-copy {
+    padding: 16px var(--inset) 16px 0;
+  }
+  .contact-shot {
+    max-width: min(38vw, 655px);
+  }
+  .contact-line {
+    font-size: clamp(17px, 1.34vw, 23px);
+    max-width: 35em;
+  }
+  .contact-shot h2 {
+    font-size: clamp(32px, min(3.6vw, 6.3vh), 74px);
+  }
+  .contact-robot {
+    --distance: min(54vw, 78dvh);
+  }
+  :is([data-scene='map'], [data-scene='archive']) .contact-robot {
+    --distance: min(44vw, 58dvh);
+    top: 30%;
+    left: 49%;
+  }
+  .contact-overlay {
+    inset: auto 16% 0 16%;
+    max-width: min(68%, 54dvh);
+    margin-inline: auto;
+  }
+  .lore-intro:is([data-scene='origin'], [data-scene='labs'], [data-scene='fault'], [data-scene='program'])
+    .contact-overlay {
+    max-width: none;
+  }
+  [data-scene='origin'] .contact-body {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  [data-scene='origin'] :is(.contact-art, .contact-copy) {
+    grid-area: 1/1;
+  }
+  [data-scene='origin'] .contact-copy {
+    width: 31vw;
+    max-width: 575px;
+    justify-self: center;
+    padding: 0;
+    text-align: center;
+  }
+  [data-scene='origin'] :is(.contact-primary, .contact-kicker) {
+    justify-self: center;
+    justify-content: center;
+  }
+  [data-scene='origin'] .contact-shot h2 {
+    font-size: min(3.45vw, 70px);
+  }
+  :is([data-scene='school'], [data-scene='labs'], [data-scene='fault'], [data-scene='crew']) .contact-body {
+    grid-template-columns: 45% 55%;
+  }
+  :is([data-scene='school'], [data-scene='labs'], [data-scene='fault'], [data-scene='crew']) .contact-copy {
+    grid-area: 1/1;
+    padding: 20px 0 20px 6vw;
+  }
+  :is([data-scene='school'], [data-scene='labs'], [data-scene='fault'], [data-scene='crew']) .contact-art {
+    grid-area: 1/2;
+  }
+  [data-scene='school'] .contact-shot h2 {
+    font-size: clamp(32px, min(4vw, 6.6vh), 86px);
+  }
+
+  [data-scene='crew'] .contact-view {
+    transform: scaleX(-1);
+  }
+  [data-scene='program'] .commands button {
+    min-height: clamp(92px, 12vh, 140px);
+  }
+  [data-scene='program'] .terminal {
+    font-size: clamp(14px, 1.1vw, 20px);
+  }
+  [data-scene='program'] .terminal svg {
+    width: clamp(40px, 4vw, 75px);
+  }
+}
+@media (min-width: 761px) and (max-width: 1020px) and (min-height: 521px) {
+  .contact-body {
+    grid-template-columns: 50% 50%;
+  }
+  .contact-shot {
+    max-width: 100%;
+  }
+  .callsigns {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .callsigns button {
+    padding-inline: 8px;
+  }
+
+  [data-scene='origin'] .contact-copy {
+    width: 35vw;
+  }
+  [data-scene='origin'] .contact-primary {
+    font-size: 15px;
+    padding-inline: 12px;
+  }
+  [data-scene='origin'] .contact-art .contact-overlay {
+    padding-inline: 1%;
+  }
+  [data-scene='origin'] .planet-scan {
+    width: 28vw;
+  }
+  .contact-overlay {
+    inset-inline: 6%;
+    max-width: none;
+  }
+}
+@media (max-width: 760px) and (min-height: 521px), (max-width: 549px) {
+  [data-scene='school'] .contact-view,
+  [data-scene='school'].has-crew-name .contact-view {
+    height: 100%;
+  }
+  [data-scene='school'] .contact-art {
+    height: clamp(158px, 31dvh, 400px);
+  }
+  [data-scene='school'] .contact-art::before {
+    content: '';
+    position: absolute;
+    inset: -60px 0 -25px;
+    background: url('assets/club.svg') center 72% / cover no-repeat;
+    mask-image: linear-gradient(transparent, #000 28% 77%, transparent);
+  }
+  [data-scene='school'] .contact-view::before {
+    display: none;
+  }
+  [data-scene='school'] .contact-view::after {
+    background: none;
+  }
+  [data-scene='school'] .contact-kicker {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+  .callsigns {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .callsigns button {
+    flex: 1;
+    padding: 6px 2px;
+  }
+  .callsigns span {
+    font-size: 14px;
+  }
+  .lore-intro[data-scene='origin'] .contact-art {
+    height: clamp(153px, 26dvh, 320px);
+  }
+  .planet-scan {
+    width: min(43vw, 29dvh);
+  }
+  .planet-scan b {
+    font-size: clamp(10px, 2.8vw, 14px);
+    letter-spacing: 0;
+  }
+  [data-scene='origin'] .contact-art .contact-overlay {
+    padding-bottom: 20px;
+  }
+  [data-scene='labs'] .contact-art .contact-robot {
+    width: min(27vw, 16dvh);
+    left: 15%;
+  }
+}
+@media (max-height: 520px) and (min-width: 550px) {
+  [data-scene='school'] .contact-art {
+    background: url('assets/club.svg') 50% center / cover;
+  }
+  [data-scene='school'] .contact-view::before {
+    display: none;
+  }
+  .callsigns {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .callsigns span {
+    font-size: 12px;
+  }
+  .callsigns button {
+    padding: 4px 9px;
+    min-height: 33px;
+  }
+  .planet-scan {
+    width: 17vw;
+  }
+  .planet-scan b {
+    font-size: 10px;
+    letter-spacing: 0;
+    white-space: normal;
+    text-align: center;
+    width: 100%;
   }
 }
 .lab-feed {
-  width: min(84%, 54dvh, 475px);
+  width: min(93%, 80dvh);
   aspect-ratio: 1.15;
   position: relative;
   perspective: 950px;
-  margin-left: 3%;
+  margin-left: 0;
 }
 .lab-feed div {
   position: absolute;
@@ -270,7 +569,7 @@
   border-color: var(--mint);
 }
 .lore-intro[data-scene='program'] .contact-art .contact-robot {
-  width: min(33%, 20dvh, 168px);
+  width: min(32%, 24dvh);
   z-index: 2;
   left: 24%;
   top: 74%;
@@ -279,7 +578,14 @@
     top 0.7s ease-in-out,
     left 0.7s ease-in-out;
 }
-.lore-intro[data-scene='program'] .contact-art:not([data-position='start']) .contact-robot {
+.lore-intro[data-scene='program']
+  .contact-art:is(
+    [data-position='turn'],
+    [data-position='dock'],
+    [data-position='connecting'],
+    [data-position='linked']
+  )
+  .contact-robot {
   left: 73%;
 }
 .lore-intro[data-scene='program']
@@ -351,10 +657,6 @@
   width: auto;
 }
 @media (max-width: 760px) {
-  .planet-scan {
-    width: min(76vw, 35dvh, 350px);
-    margin: 0;
-  }
   .lab-feed {
     width: min(84vw, 37dvh, 375px);
     margin: 0;
@@ -470,7 +772,7 @@
 }
 .lab-reading path {
   stroke-dasharray: 1;
-  animation: measure 1.4s 0.7s linear both;
+  animation: measure 1.17s 0.12s linear both;
 }
 @keyframes measure {
   from {
@@ -487,8 +789,8 @@
   font: 500 clamp(11px, 1vw, 14px)/1.25 var(--mono);
   z-index: 1;
 }
-[data-scene='labs'] :is(.lab-feed small, .lab-reading circle) {
-  animation: log-entry 0.4s 2.1s both;
+[data-scene='labs'] :is(.lab-feed small, .lab-reading circle:not(.demo-ball)) {
+  animation: log-entry 0.4s 1.29s both;
 }
 @keyframes log-entry {
   from {
@@ -502,11 +804,68 @@
   color: var(--accent);
 }
 .lore-intro[data-scene='program'] .contact-art[data-position='start'] .contact-robot {
-  transition-duration: .34s;
+  transition: none;
 }
 .program-controls:has([data-contact='connected']:not([hidden])) [data-contact='run'] {
   color: var(--mint);
   background: #0b2136;
   border: 1px solid #71ceca99;
   box-shadow: none;
+}
+
+/* The shot is a projection of the demonstration into the perspective of the bench. */
+.has-launch .lab-feed div {
+  animation: none;
+}
+.lab-reading .demo-ball {
+  offset-path: path('M55 114Q153 40 248 99');
+  offset-distance: 100%;
+  animation: demo-flight 1.17s 0.12s linear both;
+}
+@keyframes demo-flight {
+  from {
+    offset-distance: 0;
+  }
+}
+[data-scene='labs'] .lab-feed div:nth-child(3) span {
+  left: auto;
+  right: 6%;
+}
+[data-scene='school'] .contact-kicker {
+  letter-spacing: 0.07em;
+}
+@media (min-width: 761px) and (min-height: 521px) {
+  [data-scene='school'] .contact-copy {
+    padding-left: 4vw;
+  }
+  [data-scene='school'] .contact-shot {
+    max-width: 37vw;
+  }
+  [data-scene='school'] .contact-view::before {
+    width: min(68vw, 134dvh);
+    left: auto;
+    background-size: 100% auto;
+    background-position: center;
+    mask-image:
+      linear-gradient(90deg, transparent, black 34%),
+      linear-gradient(0deg, transparent 0%, black 20% 85%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+@media (max-width: 365px) and (max-height: 660px) {
+  [data-scene='school'] .contact-art {
+    height: 125px;
+  }
+  [data-scene='school'] .contact-line {
+    font-size: 14px;
+  }
+  [data-scene='school'] .contact-primary {
+    margin: 0;
+  }
+  [data-scene='school'] .contact-kicker {
+    font-size: 9px;
+  }
+  [data-scene='program'] .contact-art[data-position] {
+    height: 142px;
+  }
 }

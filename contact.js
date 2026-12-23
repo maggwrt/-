@@ -1,4 +1,5 @@
-import { editor, track, mountProgram, restoreProgram } from './flight-program.js?v=reboot-1';
+import { labs } from './lab-motion.js?v=orbit-1';
+import { editor, track, mountProgram, restoreProgram } from './flight-program.js?v=club-1';
 import { coreStations, stationOrder } from './station-lore.js?v=dual-mission-1';
 import { glyph, stationNames } from './orbit-ui.js?v=orbit-1';
 
@@ -15,7 +16,8 @@ export function shiftSignal(text, shift) {
 }
 const decoderCipher = shiftSignal(decoderWord, decoderKey);
 
-const opening = ['origin', 'labs', 'fault'];
+const opening = ['school', 'origin', 'labs', 'fault'];
+const callsigns = ['Вега', 'Орион', 'Зенит'];
 const chapters = [...opening, 'signal', 'link', 'archive', 'crew', 'program', 'map'];
 const paths = {
   back: 'M20 12H4m7-7-7 7 7 7',
@@ -104,18 +106,23 @@ function decoder() {
 
 function twin() {
   const radii = [16, 31, 43, 49];
-  return `<div class="planet-scan">
+  return `<div class="planet-scan real"><img src="assets/earth-orbit.webp" alt=""><b>Земля · наш дом</b></div>
+  <div class="planet-scan digital">
     <img src="assets/earth-orbit.webp" alt="">
     <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".32">
-      <circle cx="50" cy="50" r="50" fill="#063556c4"/>
+      <circle cx="50" cy="50" r="50" fill="#06355687"/>
       ${radii.map((r) => `<ellipse cx="50" cy="50" rx="${r}" ry="50"/>`).join('')}
       ${[-45, -36, -25, -13, 0, 13, 25, 36, 45].map((y) => `<ellipse cx="50" cy="${50 + y}" rx="${Math.sqrt(2500 - y * y)}" ry="4"/>`).join('')}
       <path d="M50 0V100" stroke-width=".8"/>
     </svg>
-    <i></i>
+    <b>Земля 2.0 · модель</b>
   </div>`;
 }
 
+// This demonstration uses station 1's physics without adding a trial to the team's journal.
+function demonstration() {
+  return labs[1].compute({ speed: 10, angle: 35 }).measurements[0].value;
+}
 function laboratory(fault) {
   return `<div class="lab-feed">
     ${[3, 4, 1]
@@ -125,9 +132,9 @@ function laboratory(fault) {
       ${
         id === 1
           ? `<svg class="lab-reading" viewBox="0 0 300 200" fill="none">
-        <path d="M55 114Q153 25 248 99" pathLength="1" stroke="currentColor" stroke-width="1.5"/>
-        <circle cx="248" cy="99" r="5" stroke="currentColor"/><circle cx="248" cy="99" r="2" fill="white"/>
-      </svg><small>${fault ? 'Дальность · ? м' : 'Дальность записана ✓'}</small>`
+        <path d="M55 114Q153 40 248 99" pathLength="1" stroke="currentColor" stroke-width="1.5"/>
+        <circle class="demo-ball" r="4" fill="#ffb351" stroke="#fff2cc"/><circle cx="248" cy="99" r="5" stroke="currentColor"/><circle cx="248" cy="99" r="2" fill="white"/>
+      </svg><small>${fault ? 'Дальность · ? м' : 'Дальность · ' + demonstration()}</small>`
           : ''
       }
       </div>`,
@@ -202,7 +209,7 @@ export function createContact({
     replay,
     paused,
     help,
-    nameOpen,
+    launched,
     draft,
     program,
     unmount,
@@ -213,11 +220,11 @@ export function createContact({
   function checkpoint() {
     if (replay) return;
     story.place = 'intro';
-    story.contact = { scene, shift, question, reply, program, draft };
+    story.contact = { scene, shift, question, reply, program, draft, launched };
     persist();
   }
   function updateCamera() {
-    if (opening.includes(scene)) {
+    if (opening.includes(scene) && scene !== 'labs') {
       if (camera) camera.set('signal', 0.12, true);
       return;
     }
@@ -246,7 +253,7 @@ export function createContact({
     const token = instance;
     if (cameraRequested || !window.WebGL2RenderingContext) return;
     cameraRequested = true;
-    import('./contact-flight.js?v=reboot-1')
+    import('./contact-flight.js?v=club-1')
       .then(({ openCamera }) => {
         if (token !== instance || !dialog.open) return;
         camera = openCamera($('.contact-robot'));
@@ -304,8 +311,8 @@ export function createContact({
     $('.contact-kicker span').textContent = complete ? 'ЛУМА на связи' : 'Входящий сигнал';
     $('#luma-lore-intro-title').textContent = complete ? 'Слово найдено!' : 'Земля, приём…';
     $('.contact-line').textContent = complete
-      ? 'Три шага назад по алфавиту — и вместо «НГУХГ» читается «КАРТА». Робот ждёт ответа.'
-      : 'Помехи заглушили голос робота. Сдвигай буквы стрелками, пока не получится слово.';
+      ? 'Три шага назад по алфавиту — и вместо «НГУХГ» читается «КАРТА». ЛУМЕ нужна карта. Ответьте ему!'
+      : 'ЛУМА отправил в школу кодовое слово. Сдвигай буквы стрелками, пока не поймёшь, что ему нужно.';
     dialog.style.setProperty('--interference', String(1 - level()));
     if (delta) {
       if (complete && !before) playCue('decoded');
@@ -358,25 +365,48 @@ export function createContact({
       actions,
       kicker = 'ЛУМА · робот-исполнитель',
       overlay = '';
-    if (scene === 'origin') {
-      kicker = '2048 год · На орбите Земли';
+    if (scene === 'school') {
+      kicker = '2048 год · Земля · Школьный командный центр';
+      title = 'Вам пришло приглашение';
+      body =
+        'Учёные приглашают ваш клуб юных исследователей в экспедицию. Вы будете управлять опытами прямо из школы. Ваш напарник — робот ЛУМА.';
+      actions =
+        (replay
+          ? ''
+          : `<div class="callsigns" role="group" aria-label="Позывной команды">
+        <span>Выберите позывной команды</span>
+        ${callsigns.map((c) => `<button type="button" data-callsign="${c}">${c}</button>`).join('')}
+        <button type="button" data-contact="name" aria-controls="contact-name">Свой</button>
+        </div>
+        <div id="contact-name" hidden>
+          <label for="luma-lore-team">Свой позывной · по желанию</label>
+          <input id="luma-lore-team" maxlength="50" autocomplete="off" placeholder="Например, Искатели" aria-describedby="contact-private">
+          <p id="contact-private">Без имён и фамилий. Сохранится только в этом браузере.</p>
+        </div>`) + action('advance', 'Принять приглашение');
+    } else if (scene === 'origin') {
+      kicker = 'Место экспедиции';
       title = 'Земля 2.0';
       body =
-        'За окном командного центра — Земля. На экране появляется её цифровая копия. Здесь можно изучать законы физики и безопасно испытывать изобретения.';
+        'Слева — наша планета. Справа — её цифровой двойник. Учёные создали его в компьютере, чтобы безопасно испытывать изобретения и изучать законы физики.';
       overlay = twin();
-      actions = action('advance', 'В лаборатории');
+      actions = action('advance', 'Подключиться к смене');
     } else if (scene === 'labs') {
-      kicker = 'Земля 2.0 · Лаборатории';
-      title = 'Смена ЛУМЫ';
-      body =
-        'Робот ЛУМА готовит опыт. Он запускает мяч, измеряет дальность полёта и записывает результат в научный атлас. Пора обновить программы.';
+      kicker = 'Земля 2.0 · Смена ЛУМЫ';
+      title = launched ? 'Бросок записан' : 'Вы в лаборатории!';
+      body = launched
+        ? 'Мяч пролетел ' +
+          demonstration() +
+          '. ЛУМА записал дальность в научный атлас. Идёт плановое обновление. Проверим, сохранилась ли запись?'
+        : 'Добро пожаловать на мою смену! Здесь можно менять скорость и угол броска без риска сломать установку. Дайте команду, а я измерю дальность.';
       overlay = laboratory(false);
-      actions = action('advance', 'Установить обновление');
+      actions = launched
+        ? action('advance', 'Открыть запись')
+        : '<p class="launch-settings">Скорость 10 м/с · Угол 35°</p>' + action('throw', 'ЛУМА, бросай!');
     } else if (scene === 'fault') {
-      kicker = 'Обновление прервано';
-      title = 'Пропали числа';
+      kicker = 'Сбой при обновлении';
+      title = 'А где дальность?';
       body =
-        'Сбой повредил записи атласа и программы ЛУМЫ. Законы физики остались прежними. Но как узнать, каким записям верить? ЛУМА зовёт на помощь.';
+        'Вместо числа — знак вопроса. Обновление повредило архив и программы ЛУМЫ. Законы физики в модели остались прежними. Из лаборатории пришёл сигнал о помощи.';
       overlay = laboratory(true);
       actions = action('advance', 'Принять сигнал');
     } else if (scene === 'signal') {
@@ -384,16 +414,16 @@ export function createContact({
       body = '';
       actions = decoder();
     } else if (scene === 'link') {
-      title = 'Вы ответили!';
+      title = 'Связь есть!';
       body =
-        'Я ЛУМА! Как же я рад вас слышать! Я выполняю команды и провожу измерения. А сейчас даже не могу добраться до терминала с картой. Поможете?';
+        'Я получил ваш ответ! Помогите мне. Я выполняю команды и измеряю, но не умею сам выбирать, какую догадку проверить. А старым записям теперь нельзя доверять.';
       actions = choice('loss', 'Что осталось в атласе?') + choice('call', 'Зачем ты позвал нас?');
     } else if (scene === 'archive') {
       title = question === 'call' ? 'Мне нужна команда' : 'Уцелела догадка';
       body =
         question === 'call'
-          ? 'Вы можете придумать опыт и написать мне программу. Я сделаю измерения, а вы проверите гипотезу. Вот моя догадка о полёте мяча…'
-          : 'От страницы с бросками осталась лишь пометка. Это гипотеза — догадка, которую можно проверить. Спланируйте опыт и дайте мне команды для измерений.';
+          ? 'Мне нужен ваш план опыта. В атласе есть гипотеза — догадка, которую можно проверить. Как выяснить, верна ли она?'
+          : 'От страницы с бросками осталась пометка. Это гипотеза — догадка, которую можно проверить. Какие броски стоит сравнить?';
       overlay = flightRecord();
       actions =
         `<blockquote>«Кажется, при 25° мяч улетит дальше, чем при 45°»</blockquote>` +
@@ -404,18 +434,8 @@ export function createContact({
       body =
         reply === 'doubt'
           ? 'Даже если догадка не подтвердится, мы узнаем что-то новое. Предскажите результат и сравните броски при 25° и 45° с одинаковой скоростью.'
-          : 'Бросьте мяч под углами 25° и 45° с одной и той же скоростью. Перед каждым броском сделайте прогноз. Интересно, был ли я прав?';
-      actions = `<p class="contact-partners">${icon('crew')}<span>Один из вас может провести опыт, другой — сверить числа. Обсудите вывод и запишите его в свой атлас.</span></p>
-        ${
-          replay
-            ? ''
-            : `<button type="button" class="contact-text" data-contact="name" aria-controls="contact-name" aria-expanded="${nameOpen}">${icon('pen')}<span></span></button>
-        <div id="contact-name" ${nameOpen ? '' : 'hidden'}>
-          <label for="luma-lore-team">Название команды · по желанию</label>
-          <input id="luma-lore-team" maxlength="50" autocomplete="off" placeholder="Например, Искатели" aria-describedby="contact-private">
-          <p id="contact-private">Без имён и фамилий. Название останется в этом браузере.</p>
-        </div>`
-        }
+          : 'Меняйте только угол. Пусть один из вас сделает прогноз, а другой сверит числа. Обсудите вывод и запишите его в свой атлас, чтобы другие смогли повторить опыт.';
+      actions = `<p class="contact-partners">${icon('crew')}<span>Сначала нужна карта лабораторий. Моя программа повреждена. Как мне добраться до терминала?</span></p>
         ${action('ready', 'Составить программу')}`;
     } else if (scene === 'program') {
       kicker = 'ЛУМА · Первая программа';
@@ -436,6 +456,7 @@ export function createContact({
         ${action('map', 'Открыть карту')}`;
     }
     dialog.dataset.scene = scene;
+    dialog.classList.toggle('has-launch', launched && scene === 'labs');
     dialog.classList.remove('has-hint', 'has-crew-name');
     dialog.classList.toggle('contact-locked', scene === 'signal' && solved());
     $('.contact-overlay').innerHTML = overlay;
@@ -445,18 +466,16 @@ export function createContact({
       <p id="contact-voice" class="contact-line">${body}</p>
       <div class="contact-responses">${actions}</div>
     </article>`;
+    if (scene === 'link' || (scene === 'labs' && !launched)) {
+      const address = team() ? 'Команда «' + team() + '», ' : 'Ребята из школьного клуба, ';
+      $('.contact-line').textContent = address + body[0].toLowerCase() + body.slice(1);
+    }
     if (scene === 'map' && team())
       $('.contact-line').prepend('Команда «' + team() + '», спасибо за отклик! ');
     if (scene === 'program') unmount = mountProgram(dialog, program, checkpoint, playCue);
-    if (scene === 'crew' && !replay) {
-      $('#luma-lore-team').value = draft;
-      button('name').querySelector('span').textContent = nameOpen
-        ? 'Скрыть поле'
-        : draft
-          ? 'Команда «' + draft + '»'
-          : 'Дать имя команде';
-    }
-    button('back').hidden = scene === 'origin';
+    if (scene === 'school' && !replay) selectName(draft);
+    if (scene === 'school' && replay && team()) $('.contact-line').prepend('Команда «' + team() + '»! ');
+    button('back').hidden = scene === 'school';
     button('skip').hidden = scene === 'map';
     $$('.contact-ticks i').forEach((tick, index) => {
       tick.className =
@@ -472,7 +491,6 @@ export function createContact({
   function go(next) {
     scene = next;
     help = false;
-    nameOpen = false;
     checkpoint();
     render();
   }
@@ -486,6 +504,19 @@ export function createContact({
     stopCamera();
     dialog.close();
     finish(replay);
+  }
+  function selectName(value) {
+    draft = value;
+    const custom = !callsigns.includes(value);
+    dialog.classList.toggle('has-crew-name', custom);
+    $$('.callsigns button').forEach((item) =>
+      item.setAttribute(
+        'aria-pressed',
+        String(item.dataset.callsign ? item.dataset.callsign === value : custom),
+      ),
+    );
+    $('#contact-name').hidden = !custom;
+    $('#luma-lore-team').value = custom ? value : '';
   }
   function click(event) {
     const control = event.target.closest('button');
@@ -509,7 +540,20 @@ export function createContact({
       go(chapters[chapters.indexOf(scene) - 1]);
       return;
     }
-    if (contact === 'advance' && opening.includes(scene)) {
+    if (scene === 'school' && !replay && (control.dataset.callsign || contact === 'name')) {
+      selectName(control.dataset.callsign || (callsigns.includes(draft) ? '' : draft));
+      if (contact === 'name') $('#luma-lore-team').focus();
+      checkpoint();
+    } else if (scene === 'labs' && contact === 'throw') {
+      launched = true;
+      checkpoint();
+      render();
+      playCue('tune');
+    } else if (contact === 'advance' && opening.includes(scene)) {
+      if (scene === 'school' && !replay) {
+        draft = draft.trim() || callsigns[0];
+        state.team = draft;
+      }
       go(chapters[chapters.indexOf(scene) + 1]);
       playCue(scene === 'signal' ? 'incoming' : 'tune');
     } else if (scene === 'program' && contact === 'connected' && program.linked) {
@@ -542,30 +586,11 @@ export function createContact({
       reply = choice;
       go('crew');
       playCue('reply');
-    } else if (scene === 'crew') {
-      if (contact === 'name') {
-        nameOpen = !nameOpen;
-        $('#contact-name').hidden = !nameOpen;
-        dialog.classList.toggle('has-crew-name', nameOpen);
-        control.setAttribute('aria-expanded', String(nameOpen));
-        control.querySelector('span').textContent = nameOpen
-          ? 'Скрыть поле'
-          : draft
-            ? 'Команда «' + draft + '»'
-            : 'Дать имя команде';
-        if (nameOpen) {
-          $('#luma-lore-team').focus();
-          button('ready').scrollIntoView({ block: 'nearest' });
-        }
-      }
-      if (contact === 'ready') {
-        if (!replay && draft.trim() !== team()) {
-          state.team = draft.trim();
-          persist();
-        }
-        go('program');
-        playCue('signal');
-      }
+    } else if (scene === 'crew' && contact === 'ready') {
+      // A checkpoint from the previous release may contain an unconfirmed team name.
+      if (!replay && draft.trim() && draft.trim() !== team()) state.team = draft.trim();
+      go('program');
+      playCue('signal');
     }
   }
   function keydown(event) {
@@ -573,7 +598,7 @@ export function createContact({
     if (event.target.id === 'luma-lore-team') {
       if (event.key === 'Enter') {
         event.preventDefault();
-        button('ready').click();
+        button('advance').click();
       }
       return;
     }
@@ -593,15 +618,16 @@ export function createContact({
     stopCamera();
     replay = Boolean(restart || story.introSeen);
     const saved = (!replay && story.contact) || {};
-    scene = chapters.includes(saved.scene) ? saved.scene : 'origin';
+    scene = chapters.includes(saved.scene) ? saved.scene : 'school';
     shift = Number.isInteger(saved.shift) && saved.shift >= -16 && saved.shift < 16 ? saved.shift : 0;
     if (chapters.indexOf(scene) > chapters.indexOf('signal')) shift = -decoderKey;
     question = saved.question === 'call' ? 'call' : 'loss';
     reply = saved.reply === 'doubt' ? 'doubt' : 'test';
     paused = document.body.classList.contains('still');
     help = false;
-    nameOpen = false;
     draft = typeof saved.draft === 'string' ? saved.draft.slice(0, 50) : team();
+    if (!draft && !saved.scene) draft = callsigns[0];
+    launched = saved.launched === true || chapters.indexOf(scene) > chapters.indexOf('labs');
     program = restoreProgram(saved.program);
     checkpoint();
     dialog.classList.toggle('contact-no-entrance', still());
