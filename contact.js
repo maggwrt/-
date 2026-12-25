@@ -1,4 +1,4 @@
-import { years, panel } from './prelude.js?v=comic-1';
+import { years, panel } from './prelude.js?v=comic-2';
 import { labs } from './lab-motion.js?v=orbit-1';
 import { editor, track, mountProgram, restoreProgram } from './flight-program.js?v=club-1';
 import { coreStations, stationOrder } from './station-lore.js?v=dual-mission-1';
