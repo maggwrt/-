@@ -10,6 +10,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+const ball = require('./ball-flow.cjs');
 const base = process.env.BASE_URL || 'http://localhost:4173/-/';
 const shots = process.env.SCREENSHOTS;
 const scenarios = {
@@ -24,7 +25,7 @@ const run = process.env.CASES?.split(',') ?? Object.keys(scenarios);
 const order = [1, 2, 3, 4, 6, 9, 10, 5];
 const team = 'Орбита <6> & ЛУМА';
 const measurements = {
-  1: ['Дальность', '11,24 м', '14,68 м'],
+  1: ['Дальность', '11,24 м', '14,68 м', '12,71 м'],
   2: ['Общая масса', '150 г', '180 г'],
   3: ['Десять колебаний', '14,19 с', '20,06 с'],
   4: ['Высота тени', '40 см', '20 см'],
@@ -139,7 +140,7 @@ async function game(page, mode, id) {
   await checkView(page, mode + '-game-' + id);
   switch (id) {
     case 1:
-      await answer('Код 25°');
+      await answer('Код 60°');
       assert(!(await page.locator('#puzzle-finished').isVisible()), 'incorrect attempt counted as success');
       await answer('Код 45°');
       break;
@@ -222,7 +223,17 @@ async function exportAtlas(page, mode, forecasts) {
     assert(entry, 'missing station ' + id);
     assert.equal(entry.conclusion, conclusions[id]);
     assert.deepEqual(entry.conclusionTrials, entry.trials);
-    assert.equal(entry.trials.length, 2);
+    assert.equal(entry.trials.length, id === 1 ? 3 : 2);
+    if (id === 1) {
+      assert(entry.trials[2].reason);
+      for (const trial of entry.trials) {
+        assert.deepEqual(
+          trial.program.map((x) => x.op),
+          ball.order,
+        );
+        assert.equal(trial.program[1].value, trial.settings.angle);
+      }
+    }
     assert.notDeepEqual(entry.trials[0].settings, entry.trials[1].settings);
     assert.deepEqual(
       entry.trials.map((t) => t.forecast),
@@ -236,7 +247,7 @@ async function exportAtlas(page, mode, forecasts) {
     assert(entry.informatics.summary.trim());
     assert.equal(entry.informatics.artifact.source, id === 5 ? 'mixed' : 'trials');
   }
-  console.log(mode, 'JSON verified: 16 trials, 8 conclusions, 8 games, original forecasts and measurements');
+  console.log(mode, 'JSON verified: 17 trials, 8 conclusions, 8 games, original forecasts and measurements');
 }
 
 async function expedition(page, mode) {
@@ -248,11 +259,14 @@ async function expedition(page, mode) {
   for (const id of order) {
     await page.locator('#station-list [data-lab="' + id + '"]').click();
     await page.waitForURL('**/#station-' + id);
-    await page.locator('#station-coach-button').click();
-    await page.locator('#station-coach-hint').waitFor();
-    await page.locator('#station-coach-button').click();
-    forecasts[id] = [];
-    for (let preset = 0; preset < 2; preset++) forecasts[id].push(await experiment(page, mode, id, preset));
+    if (id === 1) forecasts[id] = await ball.series(page);
+    else {
+      await page.locator('#station-coach-button').click();
+      await page.locator('#station-coach-hint').waitFor();
+      await page.locator('#station-coach-button').click();
+      forecasts[id] = [];
+      for (let preset = 0; preset < 2; preset++) forecasts[id].push(await experiment(page, mode, id, preset));
+    }
     await checkView(page, mode + '-lab-' + id);
     await page.locator('[data-part="journal"]').click();
     await page.locator('#conclusion').fill(conclusions[id]);
@@ -262,7 +276,7 @@ async function expedition(page, mode) {
     await game(page, mode, id);
     await page.locator('#mission-view [data-action="route"]').first().click();
     await page.waitForURL('**/#route');
-    console.log(mode, id, '2 forecasts, 2 experiments, conclusion, puzzle OK');
+    console.log(mode, id, forecasts[id].length, 'experiments, conclusion, puzzle OK');
     if (id === 10) await epilogue(page, mode);
   }
   await page.reload();
@@ -286,15 +300,22 @@ async function keyboard(page) {
   await activate('[data-launch]');
   await activate('[data-contact="skip"]');
   await activate('#station-list [data-lab="1"]');
-  await activate('[data-forecast-pick="0"]');
-  await activate('#experiment-form button[type=submit]');
-  await page.locator('.lab-fallback svg').waitFor();
+  await activate(ball.action('skip'));
+  for (let i = 0; i < 2; i++) {
+    if (i) await activate(ball.action('new'));
+    await activate('[data-guess="0"]');
+    await activate(ball.action('code'));
+    if (!i) for (const op of ball.order) await activate('[data-add="' + op + '"]');
+    await activate(ball.action('run'));
+    await page.locator('.bl-distance').waitFor();
+    await page.locator('.lab-fallback svg').waitFor();
+  }
   await activate('[data-part="game"]');
   await activate('#puzzle-host button:has-text("Код 45°")');
   await page.locator('#info-saved').waitFor();
   await page.goBack();
   await page.locator('#physics-view').waitFor();
-  assert.equal(await page.locator('#research-journal .compact-journal > li').count(), 1);
+  assert.equal((await ball.draft(page)).trials.length, 2);
   console.log('keyboard Tab, Enter, game and browser Back OK');
 }
 
