@@ -73,7 +73,6 @@ export function mountBall({
   coach,
   resetCoachHelp,
   clearLab,
-  clearPuzzle,
   conditions,
   play,
   recorded,
@@ -82,22 +81,9 @@ export function mountBall({
   const root = $('#physics-view');
   const listeners = new AbortController();
   if (d.conclusion == null && d.saved?.conclusion) $('#conclusion').value = d.saved.conclusion;
-  $('#station-journal [data-switch-part="game"]').textContent = 'Дополнительно · Код от сейфа →';
   const latest = () => d.trials.at(-1);
   const series = () => d.trials.filter((t) => validSettings(t) && t.settings.speed === 12);
   const angles = () => new Set(series().map((t) => t.settings.angle));
-  // Use the last comparable pair, even after a separate test of speed.
-  function safeTrials() {
-    const bySpeed = new Map();
-    let end = 0;
-    d.trials.forEach((t, i) => {
-      if (!validSettings(t) || distance(t) === '—') return;
-      const prev = bySpeed.get(t.settings.speed);
-      if (prev && prev.settings.angle !== t.settings.angle && distance(prev) !== distance(t)) end = i + 1;
-      bySpeed.set(t.settings.speed, t);
-    });
-    return d.trials.slice(0, end);
-  }
   const complete = () => angles().size >= 3;
   const canSave = () => complete() || Boolean(d.saved) || d.trials.filter((t) => !t.program).length >= 2;
   // Only the editor is durable. Never resume a running program or replay a write.
@@ -338,7 +324,6 @@ export function mountBall({
         f.phase = 'result';
         save();
         recorded();
-        clearPuzzle();
         runner = null;
         auto = false;
         root.classList.remove('bl-running');
@@ -508,7 +493,6 @@ export function mountBall({
   );
   return {
     hint,
-    safeTrials,
     canSave,
     show(next) {
       if (part === next) return;

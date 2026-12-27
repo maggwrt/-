@@ -131,52 +131,15 @@ async function experiment(page, mode, id, preset) {
   return forecast;
 }
 
-async function game(page, mode, id) {
-  const host = page.locator('#puzzle-host');
-  const answer = (name) => host.getByRole('button', { name, exact: true }).click();
-  const puzzle = (key) => host.locator('[data-puzzle="' + key + '"]').click();
-  await page.locator('[data-part="game"]').click();
-  await host.waitFor();
-  await checkView(page, mode + '-game-' + id);
-  switch (id) {
-    case 1:
-      await answer('Код 60°');
-      assert(!(await page.locator('#puzzle-finished').isVisible()), 'incorrect attempt counted as success');
-      await answer('Код 45°');
-      break;
-    case 2:
-      for (const key of ['battery-light', 'map-light', 'cargo-check']) await puzzle(key);
-      break;
-    case 3:
-      await answer('В центре');
-      await answer('Запустить ритм');
-      break;
-    case 4: {
-      const row = (await host.locator('.shadow-puzzle-frame').getAttribute('aria-label')).match(
-        /Строка 3: ([01 ]+)/,
-      )[1];
-      await host.getByRole('button', { name: new RegExp(row + '$') }).click();
-      break;
-    }
-    case 5:
-      await puzzle('recipe-temp');
-      break;
-    case 6:
-      for (const key of ['Вправо', 'Вправо', 'Пустить ЛУМУ']) await answer(key);
-      break;
-    case 9:
-      for (const key of ['cube-water', 'cube-float', 'cube-water', 'cube-sink']) await puzzle(key);
-      break;
-    case 10:
-      for (const mark of [20, 60])
-        await host
-          .locator('.puzzle-option')
-          .filter({ hasText: new RegExp('^' + mark + ' см$') })
-          .click();
-      break;
-  }
-  await page.locator('#info-saved').waitFor();
-  assert((await page.locator('#info-saved').innerText()).trim());
+async function researchOnly(page, selector) {
+  const region = page.locator(selector);
+  assert.equal(
+    await region
+      .locator('[data-part="game"], [data-switch-part="game"], #informatics-view, #puzzle-host')
+      .count(),
+    0,
+  );
+  assert.doesNotMatch(await region.innerText(), /игр[ауыое]|сыграть|головолом|сейф/i);
 }
 
 async function epilogue(page, mode) {
@@ -185,10 +148,12 @@ async function epilogue(page, mode) {
   assert(await end.isEnabled(), 'main route must finish without station 5');
   await end.click();
   assert.match(await page.locator('.lore-diary-detail').innerText(), /Атлас восстановлен/i);
+  await researchOnly(page, '.lore-diary');
   await checkView(page, mode + '-epilogue');
   await page.locator('.lore-diary [data-open="finale"]').click();
   await page.locator('#finale-view').waitFor();
   assert.equal(await page.locator('dialog[open]').count(), 0);
+  await researchOnly(page, '#finale-view');
   await checkView(page, mode + '-finale');
   const atlas = await download(page, '#finale-view');
   assert.equal(atlas.team, team);
@@ -214,6 +179,8 @@ async function download(page, selector) {
 async function exportAtlas(page, mode, forecasts) {
   await menu(page, '[data-open="atlas"]');
   await page.locator('#panel [data-export]').waitFor();
+  await researchOnly(page, '#panel');
+  assert.equal(await page.locator('#panel .atlas-entry').count(), 8);
   await checkView(page, mode + '-atlas');
   const atlas = await download(page, '#panel');
   assert.equal(atlas.team, team);
@@ -244,10 +211,9 @@ async function exportAtlas(page, mode, forecasts) {
       entry.trials.map((t) => t.measurements.find((m) => m.label === metric).value),
       expected,
     );
-    assert(entry.informatics.summary.trim());
-    assert.equal(entry.informatics.artifact.source, id === 5 ? 'mixed' : 'trials');
+    assert.equal(entry.informatics, undefined);
   }
-  console.log(mode, 'JSON verified: 17 trials, 8 conclusions, 8 games, original forecasts and measurements');
+  console.log(mode, 'JSON verified: 17 trials, 8 conclusions, original forecasts and measurements');
 }
 
 async function expedition(page, mode) {
@@ -273,14 +239,66 @@ async function expedition(page, mode) {
     await page.locator('#conclusion-form button[type=submit]').click();
     await page.locator('#station-recovered').waitFor();
     await checkView(page, mode + '-journal-' + id);
-    await game(page, mode, id);
+    await researchOnly(page, '#mission-view');
+    assert.deepEqual(await page.locator('#station-parts button').allTextContents(), ['Опыт', 'Журнал']);
     await page.locator('#mission-view [data-action="route"]').first().click();
     await page.waitForURL('**/#route');
-    console.log(mode, id, forecasts[id].length, 'experiments, conclusion, puzzle OK');
+    await researchOnly(page, '#route');
+    const count = Math.min(7, order.indexOf(id) + 1);
+    assert.match(await page.textContent('#archive-progress'), new RegExp(count + ' из 7'));
+    assert.equal(await page.isVisible('#route [data-open="finale"]'), count === 7);
+    console.log(mode, id, forecasts[id].length, 'experiments, conclusion and map OK');
     if (id === 10) await epilogue(page, mode);
   }
   await page.reload();
   await exportAtlas(page, mode, forecasts);
+  await page.keyboard.press('Escape');
+  await page.click('#site-header [data-open="teacher"]');
+  await researchOnly(page, '#panel');
+  await page.keyboard.press('Escape');
+  if (mode === 'mobile') await legacy(page);
+}
+
+// Reuse the completed research and simulate a save made before the separate games were retired.
+async function legacy(page) {
+  await page.click('#site-header [data-action="home"]');
+  await page.waitForURL('**/#home');
+  const key = 'zov-zemli-expedition-v3';
+  const record = {
+    summary: 'Сейф открыт.',
+    artifact: { source: 'trials', code: 45 },
+    previous: { summary: 'Первая попытка' },
+  };
+  await page.evaluate(
+    ({ key, record }) => {
+      const state = JSON.parse(localStorage.getItem(key));
+      state.story.place = 'station-1/game';
+      state.drafts[1].informatics = record;
+      state.drafts[5] = { informatics: record };
+      localStorage.setItem(key, JSON.stringify(state));
+    },
+    { key, record },
+  );
+  await page.reload();
+  await page.locator('#hero-cta').waitFor();
+  await page.click('[data-launch]');
+  await page.waitForURL('**/#station-1');
+  await page.locator('.bl-distance').waitFor();
+  await page.goto(base + '#station-2/game');
+  await page.waitForURL('**/#station-2');
+  await page.locator('#experiment-form').waitFor();
+  await page.click('#mission-view [data-action="route"]');
+  await researchOnly(page, '#route');
+  assert.equal(await page.locator('.map-pin.done').count(), 7);
+  await menu(page, '[data-open="atlas"]');
+  await researchOnly(page, '#panel');
+  assert.equal(await page.locator('#panel .atlas-entry').count(), 7);
+  await page.click('#panel [data-open="finale"]');
+  await page.locator('#finale-view').waitFor();
+  await researchOnly(page, '#finale-view');
+  const exported = await download(page, '#finale-view');
+  for (const id of [1, 5]) assert.deepEqual(exported.entries.find((x) => x.id === id).informatics, record);
+  console.log('Legacy resume, bookmark, hidden archived work, export and finale OK');
 }
 
 // Check actual Tab order and keyboard activation, without programmatic focus.
@@ -310,13 +328,13 @@ async function keyboard(page) {
     await page.locator('.bl-distance').waitFor();
     await page.locator('.lab-fallback svg').waitFor();
   }
-  await activate('[data-part="game"]');
-  await activate('#puzzle-host button:has-text("Код 45°")');
-  await page.locator('#info-saved').waitFor();
+  await activate('[data-part="journal"]');
+  await page.locator('#station-journal').waitFor();
+  assert.equal(await page.locator('.bl-table details').count(), 2);
   await page.goBack();
   await page.locator('#physics-view').waitFor();
   assert.equal((await ball.draft(page)).trials.length, 2);
-  console.log('keyboard Tab, Enter, game and browser Back OK');
+  console.log('keyboard Tab, Enter, journal and browser Back OK');
 }
 
 async function runCase(mode) {
@@ -330,6 +348,10 @@ async function runCase(mode) {
     const page = await browser.newPage(scenarios[mode]);
     page.setDefaultTimeout(15000);
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('request', (r) => {
+      if (/\/(puzzles-|game-visuals|games-orbit|info-(motion|shadow|materials))/.test(r.url()))
+        errors.push(r.url());
+    });
     page.on('response', (r) => {
       if (!r.ok() && r.status() >= 400) errors.push(r.status() + ' ' + r.url());
     });

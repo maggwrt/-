@@ -1,7 +1,7 @@
 /** Story layer for Zov Zemli. Native dialogs, local journal and opt-in audio. */
-import { stationLore, stationOrder, coreStations } from "./station-lore.js?v=dual-mission-1";
-import { createContact } from './contact.js?v=comic-2';
-export { shiftSignal } from './contact.js?v=comic-2';
+import { stationLore, stationOrder, coreStations } from "./station-lore.js?v=research-1";
+import { createContact } from './contact.js?v=research-1';
+export { shiftSignal } from './contact.js?v=research-1';
 import { facePaths } from './luma-face.js?v=luma-1';
 // Every inline SVG needs its own gradient IDs (several portraits can be on the page).
 let portraitId = 0;
@@ -89,7 +89,6 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
   }
   const hasSaved = id => typeof state.drafts?.[id]?.saved?.conclusion === 'string' && state.drafts[id].saved.conclusion.trim().length > 0;
   const coreCount = () => coreStations.filter(hasSaved).length;
-  const digitalCount = () => stationOrder.filter(id=>typeof state.drafts?.[id]?.informatics?.summary==='string' && state.drafts[id].informatics.summary.trim()).length;
   const restored = () => coreCount() === coreStations.length;
   function syncHero() {
     getHeroScene()?.setStoryState({signalRestored:restored()});
@@ -127,7 +126,7 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
     let paragraph, appendix = '';
     if (entry.id === '00') {
       paragraph='Когда школьная команда подключилась к Земле 2.0, мы запустили мяч. После обновления пропали числа в атласе и сломались мои программы. Я позвал ребят на помощь. Вместе мы проверим догадки и соберём новый атлас!';
-      appendix=`<p>Сохраните вывод в атласе, и я открою запись об этой станции. Для эпилога нужны выводы со всех семи основных станций. Игры я отмечаю отдельно.</p>
+      appendix=`<p>Сохраните вывод в атласе, и я открою запись об этой станции. Для эпилога нужны выводы со всех семи основных станций.</p>
         <button type="button" class="lore-secondary" data-lore-action="intro">${story.introSeen?'Повторить знакомство':'Познакомиться с ЛУМОЙ'} →</button>`;
     } else if (entry.id === '✓') {
       paragraph='Семь страниц на месте! По вашим записям другая команда сможет повторить опыты и проверить выводы.';
@@ -173,7 +172,6 @@ export function createLore({ state, save, onMission, getHeroScene = () => null, 
       </div>
       <div class="lore-tally">
         <span>Основные страницы <b>${coreCount()} из ${coreStations.length}</b></span>
-        <span>Игры <b>${digitalCount()} из ${stationOrder.length}</b></span>
         <span>№ 05 · ${hasSaved(5)?'привал открыт':'дополнительная'}</span>
       </div>
       <div class="lore-diary-layout">

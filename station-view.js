@@ -1,4 +1,4 @@
-import { glyph } from './orbit-ui.js?v=orbit-1';
+import { glyph } from './orbit-ui.js?v=research-1';
 
 const questions = {
   1: 'При одинаковой скорости какой из проверенных углов дал самый дальний бросок? Назови расстояние.',
@@ -57,7 +57,6 @@ export function experimentView(id, d, lab, quest, theory, story, controls) {
     <div class="puzzle-row" id="after-experiment" hidden>
       <button type="button" id="try-another" class="button-secondary">Изменить условие →</button>
       <button type="button" class="button-secondary" data-switch-part="journal">К выводу →</button>
-      <button type="button" class="text-link" data-switch-part="game">К игре →</button>
     </div>
     <details class="puzzle-fold puzzle-theory"><summary>Короткая теория · ${escape(theory.term)}</summary>
       <p>${escape(theory.text)}</p><p><strong>Как проверить</strong> · ${escape(theory.check)}</p>
@@ -83,8 +82,7 @@ export function journalView(id, d, extended) {
      <button class="text-link" type="button" data-lore-action="diary" data-lore-station="${id}">Открыть запись в дневнике →</button>
      <button type="button" data-open="finale" class="button-primary" hidden>Финал экспедиции →</button>
    </aside>
-   <button type="button" class="button-secondary" data-switch-part="physics">Вернуться к опыту</button>
-   <button type="button" class="text-link" data-switch-part="game">Сыграть с ЛУМОЙ →</button></div>
+   <button type="button" class="button-secondary" data-switch-part="physics">Вернуться к опыту</button></div>
  </section>`;
 }
 

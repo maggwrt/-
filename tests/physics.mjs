@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { labs as motion } from '../lab-motion.js';
 import { labs as materials } from '../lab-materials.js';
 
-// Verify the public, rounded readings used by the journal and games.
+// Verify the public, rounded readings used by the journal.
 function run(id, settings) {
   const trial = (motion[id] ?? materials[id]).compute(settings);
   assert.match(trial.scene, /^<svg /);

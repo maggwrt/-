@@ -92,13 +92,9 @@ export function plotRoute(ids, draft, escape) {
       number = String(id).padStart(2, '0'),
       d = draft(id),
       bonus = id === 5;
-    const saved = Boolean(d.saved),
-      played = Boolean(d.informatics?.summary);
+    const saved = Boolean(d.saved?.conclusion?.trim());
     const label = stationNames[id],
-      status =
-        (bonus ? 'Дополнительная станция. ' : '') +
-        (saved ? 'Вывод сохранён. ' : '') +
-        (played ? 'Игра пройдена.' : '');
+      status = (bonus ? 'Дополнительная станция. ' : '') + (saved ? 'Вывод сохранён.' : '');
     const node = document.createElement('button');
     node.type = 'button';
     node.className = 'map-pin';
@@ -127,7 +123,6 @@ export function plotRoute(ids, draft, escape) {
       escape(status) +
       '</span>' +
       (saved ? '<span title="Вывод сохранён">✓<span> Вывод</span></span>' : '') +
-      (played ? '<span title="Игра пройдена">✓<span> Игра</span></span>' : '') +
       '</span>' +
       '<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>';
     list.append(li);

@@ -1,8 +1,8 @@
 import { years, panel } from './prelude.js?v=comic-2';
 import { labs } from './lab-motion.js?v=orbit-1';
 import { editor, track, mountProgram, restoreProgram } from './flight-program.js?v=club-1';
-import { coreStations, stationOrder } from './station-lore.js?v=dual-mission-1';
-import { glyph, stationNames } from './orbit-ui.js?v=orbit-1';
+import { coreStations, stationOrder } from './station-lore.js?v=research-1';
+import { glyph, stationNames } from './orbit-ui.js?v=research-1';
 
 const decoderAlphabet = 'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
 const decoderWord = 'КАРТА';
@@ -467,7 +467,7 @@ export function createContact({
         : 'Все семь страниц на месте. Теперь следующая команда сможет повторить опыты по вашим записям. Ваши открытия ждут в атласе!';
       overlay = fragments(hasSaved, next);
       actions = `<p class="contact-destination">${glyph(next || 1)}<span>${next ? `${total ? 'Предлагаю продолжить' : 'Начнём'} с № ${num(next)}<strong>${stationNames[next]}</strong>` : 'На карте доступен финал экспедиции'}</span></p>
-        <p class="contact-detail">${next === 1 ? 'В игре по результатам бросков откроем сейф. ' : ''}${hasSaved(5) ? 'Дополнительная страница № 05 тоже в атласе.' : 'Станция № 05 — дополнительная.'}</p>
+        <p class="contact-detail">${next === 1 ? 'Составим программу для броска мяча. ' : ''}${hasSaved(5) ? 'Дополнительная страница № 05 тоже в атласе.' : 'Станция № 05 — дополнительная.'}</p>
         ${action('map', 'Открыть карту')}`;
     }
     dialog.dataset.scene = scene;

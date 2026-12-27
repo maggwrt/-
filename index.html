@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050b17">
-  <meta name="description" content="Зов Земли — исследовательская экспедиция для 6 класса. Проверяй гипотезы в виртуальных опытах, решай задачи по информатике и восстанавливай атлас с роботом ЛУМОЙ.">
+  <meta name="description" content="Зов Земли — исследовательская экспедиция для 6 класса. Проверяй гипотезы в виртуальных опытах, составляй команды для ЛУМЫ и восстанавливай атлас планеты.">
   <title>Зов Земли · Перезагрузка</title>
   <link rel="icon" href="assets/signal.svg">
   <link rel="preload" href="assets/fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -13,11 +13,9 @@
   <link rel="stylesheet" href="contact.css?v=club-1">
   <link rel="stylesheet" href="reboot.css?v=club-1">
   <link rel="stylesheet" href="prelude.css?v=comic-1">
-  <link rel="stylesheet" href="game-visuals.css?v=orbit-1">
-  <link rel="stylesheet" href="games-orbit.css?v=orbit-1">
   <link rel="stylesheet" href="ai-review.css?v=orbit-1">
   <link rel="stylesheet" href="ball-station.css">
-  <script type="module" src="app.js?v=ball-1"></script>
+  <script type="module" src="app.js?v=research-1"></script>
 </head>
 <body data-view="home">
   <a class="skip-link" href="#main">К содержанию</a>
@@ -127,7 +125,7 @@
         <div class="mission-topline"><button type="button" class="back-link" data-action="route">← К карте</button><span id="mission-number"></span><span id="mission-place"></span></div>
         <div class="mission-heading"><h1 id="mission-page-title" tabindex="-1"></h1>
           <nav class="station-tabs" id="station-parts" aria-label="Экраны станции">
-            <button type="button" data-part="physics" aria-pressed="true" aria-controls="physics-view">Опыт</button><button type="button" data-part="game" aria-pressed="false" aria-controls="informatics-view">Игра</button><button type="button" data-part="journal" aria-pressed="false" aria-controls="station-journal">Журнал</button>
+            <button type="button" data-part="physics" aria-pressed="true" aria-controls="physics-view">Опыт</button><button type="button" data-part="journal" aria-pressed="false" aria-controls="station-journal">Журнал</button>
           </nav>
         </div>
         <aside class="station-coach" aria-label="ЛУМА, проводник экспедиции">
@@ -136,7 +134,6 @@
           <button type="button" class="button-secondary" id="station-coach-button" aria-expanded="false" aria-controls="station-coach-hint">Подсказка</button>
         </aside>
         <div id="physics-view"></div>
-        <section class="puzzle-panel" id="informatics-view" aria-labelledby="info-title" hidden></section>
         <div id="station-journal" hidden></div>
         <p class="small mission-save-note" id="save-note">Результаты хранятся в этом браузере.</p>
       </section>

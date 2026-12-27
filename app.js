@@ -1,20 +1,15 @@
-import { mountBall, ballEvidence } from './ball-station.js';
-import { sky, plotRoute, components, questions, stationNames, glyph } from './orbit-ui.js?v=orbit-1';
-import { experimentView, journalView, readings, comparison, modelView } from './station-view.js?v=orbit-1';
-import { quests } from './quest.js?v=orbit-1';
-import { createLore, portrait } from './lore.js?v=comic-2';
-import { motionPuzzles } from './puzzles-motion.js?v=orbit-1';
-import { materialsPuzzles } from './puzzles-materials.js?v=orbit-1';
-import { shadowPuzzles } from './puzzles-shadow.js?v=orbit-1';
+import { mountBall, ballEvidence } from './ball-station.js?v=research-1';
+import { sky, plotRoute, components, questions, stationNames, glyph } from './orbit-ui.js?v=research-1';
+import { experimentView, journalView, readings, comparison, modelView } from './station-view.js?v=research-1';
+import { quests } from './quest.js?v=research-1';
+import { createLore, portrait } from './lore.js?v=research-1';
 import { forecastGuide } from './forecast.js?v=dual-mission-1';
 import { mountAiReview, reviewHistory } from './ai-review.js?v=review-history-1';
-import { stationLore } from './station-lore.js?v=dual-mission-1';
+import { stationLore, stationOrder as ids, coreStations as core } from './station-lore.js?v=research-1';
 import { stationTheory } from './station-theory.js?v=atlas-story-1';
 import { labs as motionLabs } from './lab-motion.js?v=orbit-1';
 import { labs as materials } from './lab-materials.js?v=orbit-1';
-const informatics = { ...motionPuzzles, ...materialsPuzzles, ...shadowPuzzles };
-const labs = { ...motionLabs, ...materials },
-  ids = [1, 2, 3, 4, 5, 6, 9, 10];
+const labs = { ...motionLabs, ...materials };
 const $ = (s) => document.querySelector(s),
   escape = (s) =>
     String(s ?? '').replace(
@@ -37,11 +32,10 @@ let active = null,
   timer,
   labView,
   viewToken = 0,
-  currentPart = 'physics',
-  puzzleState = null;
+  currentPart = 'physics';
 let ball;
 let coachHelp = false;
-const activities = ['physics', 'game', 'journal'];
+const activities = ['physics', 'journal'];
 const shortQuestions = {
   1: ['Как далеко улетит мяч при этой скорости и угле?', 'Мяч улетит дальше, чем в прошлом опыте?'],
   2: ['Что будет с пластилином?', 'Что произойдёт теперь?'],
@@ -51,16 +45,6 @@ const shortQuestions = {
   6: ['Кто первым доберётся до верха?', 'Кто финиширует первым в новых условиях?'],
   9: ['Кубик утонет или будет плавать?', 'Что будет с этим кубиком?'],
   10: ['Какой путь шарик пройдёт по столу?', 'Теперь шарик по столу прокатится дальше или ближе?'],
-};
-const gameHelp = {
-  1: 'Сравни метры на карточках. Код берётся из угла самого дальнего броска.',
-  2: 'Нужны два разных значка. Смотри, сколько граммов выдержала лодка.',
-  3: 'Край справа и край слева чередуются. Между ними груз всегда проходит центр.',
-  4: 'Сверь полоску слева направо: 1 тёмная клетка, 0 светлая.',
-  5: 'Смотри на два значка: градусы должны измениться, а ложка остаться как была.',
-  6: 'Одна стрелка — переход на соседнюю точку. Работают и стрелки клавиатуры.',
-  9: 'Нажми «Испытать в воде» и посмотри, где остановится кубик: у поверхности или на дне.',
-  10: 'Найди расстояние на линейке от нуля. Если измерение округлено, используй число на карточке.',
 };
 function coach(mood, message) {
   const face = $('#station-coach-face'),
@@ -86,8 +70,6 @@ function helpText() {
   if (ball && currentPart === 'physics') return ball.hint();
   const q = quests[active],
     d = draft(active);
-  if (ball && currentPart === 'game' && !puzzleState) return 'Проведите два опыта с одной скоростью, меняя угол.';
-  if (currentPart === 'game') return gameHelp[active];
   if (currentPart === 'journal')
     return d.trials.length < 2
       ? 'Чтобы сравнить результаты, нужны хотя бы два запуска.'
@@ -102,11 +84,6 @@ function clearLab() {
   viewToken++;
   labView?.dispose();
   labView = null;
-}
-function clearPuzzle() {
-  puzzleState?.controller.abort();
-  puzzleState?.cleanup?.();
-  puzzleState = null;
 }
 const panel = $('#panel');
 const dataQuestions = {
@@ -234,16 +211,21 @@ function closeMenu() {
   h.dataset.menuOpen = 'false';
   $('[data-menu-toggle]').setAttribute('aria-expanded', 'false');
 }
-const core = ids.filter((i) => i !== 5);
-const restored = () => core.every((i) => draft(i).saved?.conclusion?.trim());
+const hasConclusion = (id) => Boolean(draft(id).saved?.conclusion?.trim());
+const restored = () => core.every(hasConclusion);
+// Old bookmarks and saved positions can still point at a retired activity.
+function stationLocation(place) {
+  const match = /^station-(\d+)(?:\/(game|journal))?$/.exec(place);
+  if (!match || !ids.includes(Number(match[1]))) return null;
+  return { id: Number(match[1]), part: match[2] === 'journal' ? 'journal' : 'physics' };
+}
 // Old saves have no last location. Keep a partial introduction, otherwise offer the open map.
 function destination() {
   const { place, contact, introSeen } = state.story;
-  const match = /^station-(\d+)(?:\/(game|journal))?$/.exec(place);
-  if (match && ids.includes(Number(match[1]))) {
-    const id = Number(match[1]);
-    const part = match[2] || 'physics';
-    const section = { physics: 'Опыт', game: 'Игра', journal: 'Журнал' }[part];
+  const location = stationLocation(place);
+  if (location) {
+    const { id, part } = location;
+    const section = part === 'journal' ? 'Журнал' : 'Опыт';
     return { id, part, label: section + ' · № ' + String(id).padStart(2, '0') + ' · ' + stationNames[id] };
   }
   if (place === 'finale' && restored()) return { page: 'finale', label: 'Финал экспедиции' };
@@ -266,7 +248,7 @@ function destination() {
   if (
     place === 'route' ||
     introSeen ||
-    ids.some((i) => draft(i).saved || draft(i).trials.length || draft(i).informatics?.summary)
+    ids.some((i) => hasConclusion(i) || draft(i).trials.length)
   )
     return { page: 'route', label: 'Карта станций' };
   return {};
@@ -277,11 +259,10 @@ function remember(place) {
   save();
 }
 function cards() {
-  const count = core.filter((i) => draft(i).saved).length;
-  const digital = core.filter((i) => draft(i).informatics?.summary).length;
+  const count = core.filter(hasConclusion).length;
   $('#home-status-progress').textContent = 'Атлас · ' + count + ' из 7';
   $('.progress-track').innerHTML = core
-    .map((i) => '<i class="' + (draft(i).saved ? 'ready' : '') + '"></i>')
+    .map((i) => '<i class="' + (hasConclusion(i) ? 'ready' : '') + '"></i>')
     .join('');
   const { label } = destination();
   $('#hero-cta').textContent = label ? 'Продолжить экспедицию' : 'Начать экспедицию';
@@ -289,11 +270,11 @@ function cards() {
   $('#flight-brief').textContent = label
     ? 'Сохранено · ' + label
     : 'Ваш клуб пригласили в научную экспедицию. Подключитесь к лабораториям вместе с ЛУМОЙ.';
-  $('#extra-page').textContent = '№ 05 · дополнительная' + (draft(5).saved ? ' ✓' : '');
-  $('#archive-progress').textContent = 'Выводы ' + count + '/7 · Игры ' + digital + '/7';
+  $('#extra-page').textContent = '№ 05 · дополнительная' + (hasConclusion(5) ? ' ✓' : '');
+  $('#archive-progress').textContent = 'Основные страницы атласа · ' + count + ' из 7';
   $('#route-guide').textContent = restored()
-    ? 'Атлас восстановлен. Открой финал или продолжи играть.'
-    : count || digital
+    ? 'Атлас восстановлен. Открой финал или продолжи исследования.'
+    : count
       ? 'Выбери станцию. № 05 можно пройти дополнительно.'
       : 'Начни с полёта мяча или выбери любую станцию. № 05 — дополнительная.';
   $('#route [data-open="finale"]').hidden = !restored();
@@ -392,110 +373,20 @@ function applyQuestPreset(id, d, i) {
   preview(id, d);
   coach('curious', 'Условия выставлены. Как думаешь, что произойдёт?');
 }
-function renderInformatics(id, d, { replay = false } = {}) {
-  clearPuzzle();
-  const mission = informatics[id],
-    section = $('#informatics-view');
-  if (!mission || !section) return;
-  const safeTrials = id === 1 ? ball.safeTrials() : null;
-  if (id === 1 && !d.informatics && !safeTrials.length) {
-    section.innerHTML = '<header class="puzzle-title"><h2 id="info-title" tabindex="-1">Код от сейфа</h2><p>Для кода нужны два броска под разными углами с одной скоростью. ЛУМА возьмёт их из журнала.</p><button class="button-primary" data-switch-part="physics">К броскам →</button></header>';
-    return;
-  }
-  section.innerHTML =
-    '<header class="puzzle-title"><p class="eyebrow">Информатика · ' +
-    escape(mission.concept) +
-    '</p><h2 id="info-title" tabindex="-1">' +
-    escape(mission.title) +
-    '</h2><p>' +
-    escape(mission.intro) +
-    '</p></header><div id="puzzle-host"></div><div id="puzzle-finished" class="puzzle-row" hidden><p id="info-saved" class="puzzle-saved" role="status"></p><button class="text-link" type="button" id="puzzle-replay">Сыграть заново</button><button type="button" class="button-secondary" data-action="route">К карте станций →</button></div>';
-  const host = $('#puzzle-host');
-  host.dataset.game = String(id);
-  const controller = new AbortController();
-  puzzleState = { controller, cleanup: null };
-  const alive = () => active === id && host.isConnected && !controller.signal.aborted;
-  const updateStatus = () => {
-    const note = $('#info-saved'),
-      record = d.informatics;
-    $('#puzzle-finished').hidden = !record?.summary || replay;
-    note.textContent = record?.summary ? '✓ Игра сохранена в атласе.' : '';
-  };
-  updateStatus();
-  $('#puzzle-replay').onclick = () => {
-    renderInformatics(id, d, { replay: true });
-    coach('curious', 'Сыграем ещё раз. Предыдущий результат остаётся в атласе.');
-    $('#info-title')?.focus({ preventScroll: true });
-  };
-  const complete = (record) => {
-    if (!alive() || typeof record?.summary !== 'string' || !record.summary.trim()) return false;
-    const old = d.informatics,
-      item = {
-        title: mission.title,
-        concept: mission.concept,
-        summary: record.summary.trim(),
-        artifact: record.artifact ?? null,
-        revision: 'puzzle-deck',
-      };
-    if (old?.revision === 'puzzle-deck') {
-      const preferReal = old.artifact?.source === 'trials' && item.artifact?.source !== 'trials';
-      d.informatics = preferReal
-        ? { ...old, practice: item }
-        : {
-            ...item,
-            ...(old.previous ? { previous: old.previous } : {}),
-            ...(old.practice ? { practice: old.practice } : {}),
-          };
-    } else {
-      d.informatics = { ...item, ...(old?.summary ? { previous: old } : {}) };
-    }
-    const ok = save();
-    replay = false;
-    updateStatus();
-    lore?.sync();
-    lore?.playCue('checkpoint');
-    if (currentPart === 'game') coach('happy', 'Получилось! Сохраняю находку в атлас.');
-    if (!ok)
-      host.insertAdjacentHTML(
-        'beforeend',
-        '<p class="puzzle-feedback">Браузер не сохранил результат. Можно скачать атлас до закрытия страницы.</p>',
-      );
-    return ok;
-  };
-  const cleanup = mission.mount(host, {
-    trials: safeTrials?.length ? safeTrials : d.trials.slice(),
-    compute: (v) => labs[id].compute(v),
-    prior: replay ? null : (d.informatics ?? null),
-    signal: controller.signal,
-    complete,
-    react: (m, msg) => {
-      if (alive() && currentPart === 'game') coach(m, msg);
-    },
-  });
-  if (typeof cleanup === 'function') puzzleState.cleanup = cleanup;
-}
 function showPart(part, { focus = false, update = false } = {}) {
   if (!activities.includes(part) || active === null) return;
   const old = currentPart;
   currentPart = part;
   remember('station-' + active + (part === 'physics' ? '' : '/' + part));
-  const sections = { physics: '#physics-view', game: '#informatics-view', journal: '#station-journal' };
+  const sections = { physics: '#physics-view', journal: '#station-journal' };
   for (const id of activities) $(sections[id]).hidden = id !== part;
   document
     .querySelectorAll('[data-part]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.part === part)));
   if (update && part !== old)
     history.pushState(null, '', '#station-' + active + (part === 'physics' ? '' : '/' + part));
-  if (part === 'game' && !puzzleState) renderInformatics(active, draft(active));
   resetCoachHelp();
   const d = draft(active);
-  if (part === 'game') {
-    const ready = d.informatics?.revision === 'puzzle-deck';
-    coach(
-      ready ? 'happy' : 'curious',
-      ready ? 'У тебя уже есть запись в атласе. Игру можно открыть снова.' : 'Если застрянешь, нажми «Подсказка».',
-    );
-  }
   if (ball) ball.show(part);
   else if (part === 'physics') {
     coach(
@@ -510,7 +401,7 @@ function showPart(part, { focus = false, update = false } = {}) {
       d.saved ? 'Вывод уже в атласе.' : 'Что изменилось и что осталось прежним?',
     );
   if (focus) {
-    const heading = $(part === 'game' ? '#info-title' : part === 'journal' ? '#journal-title' : '#physics-title');
+    const heading = $(part === 'journal' ? '#journal-title' : '#physics-title');
     heading?.focus({ preventScroll: true });
     $('#station-parts').scrollIntoView({ block: 'start' });
   }
@@ -541,7 +432,6 @@ function page(name, focus = true, update = true, track = true) {
   if (name === 'finale' && !restored()) name = 'route';
   if (track && (name === 'route' || name === 'finale')) remember(name);
   clearLab();
-  clearPuzzle();
   closeMenu();
   if (panel.open) panel.close();
   active = null;
@@ -556,16 +446,13 @@ function page(name, focus = true, update = true, track = true) {
   cards();
   if (name === 'finale') {
     const experiments = ids.reduce((n, id) => n + draft(id).trials.length, 0);
-    const games = ids.filter((i) => draft(i).informatics?.summary).length;
     $('#finale-stats').textContent =
       'Команда «' +
       (state.team || 'Исследователи') +
       '», спасибо за помощь! Все семь основных выводов в атласе. Опытов в журнале — ' +
       experiments +
-      ', пройдено игр — ' +
-      games +
-      ' из 8.' +
-      (draft(5).saved ? ' Восстановлена и дополнительная страница.' : '');
+      '.' +
+      (hasConclusion(5) ? ' Восстановлена и дополнительная страница.' : '');
     question = 0;
     reflect();
     if (update) lore?.playCue('signal');
@@ -580,7 +467,6 @@ function station(id, update = true, part = 'physics') {
   if (!ids.includes(id)) return page('route');
   ball?.dispose();
   ball = null;
-  clearPuzzle();
   clearLab();
   if (panel.open) panel.close();
   active = id;
@@ -597,13 +483,11 @@ function station(id, update = true, part = 'physics') {
   $('#mission-number').textContent = 'Станция ' + pad(id) + (id === 5 ? ' · Дополнительно' : '');
   $('#mission-place').textContent = story.location;
   $('#mission-page-title').textContent = l.title;
-  $('#informatics-view').replaceChildren();
   $('#mission-view').classList.toggle('ball-lab', id === 1);
-  $('[data-part="game"]').textContent = id === 1 ? 'Сейф' : 'Игра';
   $('#station-journal').innerHTML = journalView(id, d, dataQuestions[id]);
   if (id === 1) {
     ball = mountBall({
-      d, save, escape, coach, resetCoachHelp, clearLab, clearPuzzle,
+      d, save, escape, coach, resetCoachHelp, clearLab,
       conditions: (values) => settingsLabels(1, values),
       play: (trial, scene, count, landed) => mountModel(1, trial, scene, false, count, landed),
       recorded: () => lore.playCue('decoded'),
@@ -635,11 +519,11 @@ function showRecovered(id, d) {
   box.querySelector('[data-open="finale"]').hidden = !restored();
 }
 function route() {
-  const hash = location.hash,
-    match = /^#station-(\d+)(?:\/(game|journal))?$/.exec(hash);
-  if (match && ids.includes(Number(match[1]))) {
-    const id = Number(match[1]),
-      part = match[2] || 'physics';
+  const hash = location.hash;
+  const target = stationLocation(hash.slice(1));
+  if (target) {
+    const { id, part } = target;
+    if (hash.endsWith('/game')) history.replaceState(null, '', '#station-' + id);
     if (active === id) {
       if (currentPart !== part) showPart(part, { focus: true });
       return;
@@ -804,7 +688,7 @@ function open(title, label, html) {
 function entries() {
   return ids.flatMap((id) => {
     const d = draft(id);
-    if (!d.saved && !d.informatics?.summary && !d.trials.length) return [];
+    if (!d.saved && !d.informatics && !d.trials.length) return [];
     return [
       {
         id,
@@ -813,24 +697,18 @@ function entries() {
         conclusion: d.saved?.conclusion ?? null,
         trials: d.trials,
         conclusionTrials: d.saved?.trials ?? null,
-        informatics: d.informatics ?? null,
+        // Preserve historical work in downloads without counting it as research.
+        ...(d.informatics ? { informatics: d.informatics } : {}),
       },
     ];
   });
 }
-function gameEvidence(record) {
-  if (record?.revision !== 'puzzle-deck') return '';
-  return (
-    { trials: 'По своим опытам. ', example: 'Учебный пример. ', mixed: 'Своё наблюдение и учебный пример. ' }[
-      record.artifact?.source
-    ] ?? ''
-  );
-}
 function atlas() {
   const e = entries(),
-    count = ids.filter((i) => i !== 5 && draft(i).saved).length;
+    count = core.filter(hasConclusion).length;
   const exportable = e.length || reviewHistory(state).length;
   const items = e
+    .filter((x) => x.trials.length || x.conclusion?.trim())
     .map(
       (x) =>
         '<details class="atlas-entry"><summary>' +
@@ -840,18 +718,12 @@ function atlas() {
         ' · ' +
         escape(stationNames[x.id]) +
         '</span><small>' +
-        (x.conclusion ? 'Вывод ✓ ' : '') +
-        (x.informatics?.summary ? 'Игра ✓' : '') +
+        (x.conclusion?.trim() ? 'Вывод ✓' : '') +
         '</small></summary>' +
         '<p><strong>Физика</strong> · ' +
         escape(x.conclusion || 'Вывод пока не сохранён.') +
         '</p>' +
         (x.id === 1 ? ballEvidence(x.conclusionTrials ?? x.trials, escape) : '') +
-        '<p><strong>' + (x.id === 1 ? 'Дополнительный сейф' : 'Информатика') + '</strong> · ' +
-        (x.informatics?.summary
-          ? escape(gameEvidence(x.informatics) + x.informatics.summary)
-          : 'Миссия ещё не завершена.') +
-        '</p>' +
         '<button class="text-link" type="button" data-lab="' +
         x.id +
         '" data-to="journal">Журнал станции →</button></details>',
@@ -872,7 +744,7 @@ function atlas() {
         : '') +
       '</div>' +
       (items ||
-        '<p>Проведи опыты, сравни показания и запиши вывод в журнале. Здесь появятся твои открытия и пройденные игры.</p><button type="button" class="button-primary" data-action="route">К карте станций →</button>') +
+        '<p>Проведи опыты, сравни показания и запиши вывод в журнале. Здесь появятся твои измерения и выводы.</p><button type="button" class="button-primary" data-action="route">К карте станций →</button>') +
       '<div class="atlas-toolbox"><p class="eyebrow">Общая проверка</p><h3>Можно ли доверять ответу ИИ?</h3><p>Возьмите вывод о кубиках или горке. Сравните ответ из одобренной учителем нейросети с журналом.</p><button class="button-secondary" type="button" data-open="ai">Открыть проверку →</button></div>' +
       '<p class="small">Атлас хранится в этом браузере. Чтобы передать его учителю, скачай файл.</p>',
   );
@@ -923,7 +795,7 @@ function teacher() {
   open(
     'Памятка учителю',
     'Для учителя',
-    '<p>Попросите группы сделать прогноз до запуска модели, сравнить опыты, сыграть по своим данным и выгрузить атлас. Если данных пока нет, головоломка работает на учебном примере.</p><h3>Наблюдение за 4К</h3><p>Фиксируйте, кто предлагает варианты проверки, объясняет расхождение, аргументирует вывод и помогает договориться. Обсудите четыре навыка на примерах из работы команды. Автоматических оценок здесь нет.</p><ul><li><b>Критическое мышление</b> — ученик отличает наблюдение от догадки и называет подтверждающее число.</li><li><b>Креативность</b> — предлагает другой способ проверки.</li><li><b>Коммуникация</b> — объясняет результат своими словами и уточняет мысль товарища.</li><li><b>Кооперация</b> — согласует роли и участвует в общем решении.</li></ul><p>Запишите конкретное действие и обсудите с группой, что попробовать в следующий раз.</p><h3>Проверка нейросети</h3><p>Выберите одобренный школой сервис. Не передавайте имена и другие личные данные. Один ученик составляет запрос, второй сверяет числа с журналом, третий ищет, не выходит ли вывод за пределы данных, четвёртый помогает команде согласовать итог.</p><h3>Данные модели</h3><p>Полученные числа описывают упрощённые модели, а не физические измерения. В задании №5 даже шкала времени условная.</p><p class="note">Результаты хранятся в браузере команды. Перед сменой группы попросите скачать атлас. Для каждой группы используйте отдельный профиль браузера.</p>',
+    '<p>Попросите группы сделать прогноз, изменить одно условие и сравнить измерения. На станции № 1 ученики составляют программу ЛУМЫ и проверяют три угла при одной скорости. На остальных станциях группы управляют моделью напрямую. Попросите обосновать вывод числами и сохранить его в атлас. Семь основных выводов открывают финал. Станция № 5 дополнительная.</p><h3>Наблюдение за 4К</h3><p>Фиксируйте, кто предлагает варианты проверки, объясняет расхождение, аргументирует вывод и помогает договориться. Обсудите четыре навыка на примерах из работы команды. Автоматических оценок здесь нет.</p><ul><li><b>Критическое мышление</b> — ученик отличает наблюдение от догадки и называет подтверждающее число.</li><li><b>Креативность</b> — предлагает другой способ проверки.</li><li><b>Коммуникация</b> — объясняет результат своими словами и уточняет мысль товарища.</li><li><b>Кооперация</b> — согласует роли и участвует в общем решении.</li></ul><p>Запишите конкретное действие и обсудите с группой, что попробовать в следующий раз.</p><h3>Проверка нейросети</h3><p>Выберите одобренный школой сервис. Не передавайте имена и другие личные данные. Один ученик составляет запрос, второй сверяет числа с журналом, третий ищет, не выходит ли вывод за пределы данных, четвёртый помогает команде согласовать итог.</p><h3>Данные модели</h3><p>Полученные числа описывают упрощённые модели, а не физические измерения. В задании №5 даже шкала времени условная.</p><p class="note">Результаты хранятся в браузере команды. Перед сменой группы попросите скачать атлас. Для каждой группы используйте отдельный профиль браузера.</p>',
   );
 }
 const panels = { atlas, team, teacher, ai, luma: () => page('luma'), finale: () => page('finale') };
@@ -1180,7 +1052,6 @@ document.addEventListener('submit', (ev) => {
     if (model.getBoundingClientRect().bottom > innerHeight || model.getBoundingClientRect().top < 0)
       model.scrollIntoView({ block: 'start' });
     updateForecast(active, d);
-    clearPuzzle();
     coach(
       d.trials.length === 1 ? 'surprised' : 'curious',
       d.trials.length === 1
